@@ -139,3 +139,57 @@ export function productSource() {
   }
   return { mode: 'local' as const, tab: null, label: 'Chưa cấu hình Sheet — đang lấy mặt hàng từ data/products.json local' };
 }
+
+/* ------------------------------------------------------------------ */
+/* Danh mục — tab DanhMuc (id, name), dùng cho select lọc + form      */
+/* ------------------------------------------------------------------ */
+
+export const DANHMUC_COLUMNS = ['id', 'name'];
+export type Category = { id: string; name: string };
+
+export function slugify(text: string) {
+  return text.trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+async function fetchCategoriesViaGviz(sheetId: string): Promise<Category[] | null> {
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/json?tqx=out:json&sheet=DanhMuc`;
+  const res = await fetch(url, { next: { revalidate: 60 } });
+  if (!res.ok) return null;
+  const text = await res.text();
+  const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+  const rows: any[][] = (json.table?.rows || []).map((r: any) =>
+    (r.c || []).map((c: any) => (c == null ? null : c.v)));
+  return rows
+    .map(([id, name]) => ({ id: id ? String(id).trim() : slugify(String(name || '')), name: String(name || '').trim() }))
+    .filter((c) => c.name);
+}
+
+async function fetchCategoriesViaWebhook(webhook: string): Promise<Category[] | null> {
+  const sep = webhook.includes('?') ? '&' : '?';
+  const res = await fetch(`${webhook}${sep}action=categories`, { next: { revalidate: 60 } });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const rows: any[] = Array.isArray(data) ? data : data.categories || [];
+  if (!rows.length) return null;
+  if (typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
+    return rows.map((o: any) => ({ id: String(o.id || slugify(o.name || '')), name: String(o.name || '') })).filter((c) => c.name);
+  }
+  return rows.map(([id, name]) => ({ id: String(id || slugify(String(name || ''))), name: String(name || '') })).filter((c) => c.name);
+}
+
+let catCache: { at: number; categories: Category[] } | null = null;
+
+/** Lấy danh mục từ tab DanhMuc. Trả null khi chưa cấu hình/lỗi → API fallback local. */
+export async function getSheetCategories(): Promise<Category[] | null> {
+  if (catCache && Date.now() - catCache.at < 60_000) return catCache.categories;
+  try {
+    let cats: Category[] | null = null;
+    if (process.env.GOOGLE_SHEET_ID) cats = await fetchCategoriesViaGviz(process.env.GOOGLE_SHEET_ID);
+    if (!cats?.length && process.env.GOOGLE_SHEET_WEBHOOK_URL) cats = await fetchCategoriesViaWebhook(process.env.GOOGLE_SHEET_WEBHOOK_URL);
+    if (cats?.length) catCache = { at: Date.now(), categories: cats };
+    return cats?.length ? cats : null;
+  } catch {
+    return null;
+  }
+}

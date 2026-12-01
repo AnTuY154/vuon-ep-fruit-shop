@@ -11,7 +11,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState('Tất cả');
+  const [catId, setCatId] = useState('all');
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -25,13 +26,15 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   useEffect(() => {
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
       .catch(() => setLoading(false));
+    fetch('/api/categories').then((r) => r.json()).then((d) => setCategories(d.categories || [])).catch(() => {});
     try { setCart(JSON.parse(localStorage.getItem('ve-cart') || '{}')); } catch {}
   }, []);
   useEffect(() => { localStorage.setItem('ve-cart', JSON.stringify(cart)); }, [cart]);
 
-  const cats = useMemo(() => ['Tất cả', ...Array.from(new Set(products.map((p) => p.category)))], [products]);
+  const slugify = (t: string) => t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const cats = useMemo(() => categories.length ? categories : Array.from(new Set(products.map((p) => p.category))).map((name) => ({ id: slugify(name), name })), [categories, products]);
   const filtered = products.filter((p) =>
-    (cat === 'Tất cả' || p.category === cat) &&
+    (catId === 'all' || slugify(p.category) === catId) &&
     (q.trim() === '' || (p.name + p.origin + p.desc).toLowerCase().includes(q.toLowerCase())));
   const cartItems = Object.entries(cart).map(([id, qty]) => ({ p: products.find((x) => x.id === id)!, qty })).filter((x) => x.p);
   const subtotal = cartItems.reduce((s, x) => s + x.p.price * x.qty, 0);
@@ -79,7 +82,12 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         </section>
 
         <h2 id="shop" className="serif" style={{ fontSize: 30, margin: '6px 0 12px' }}>Hôm nay có gì tươi? 🍎</h2>
-        <div className="chips">{cats.map((c) => <button key={c} className={cat === c ? 'chip active' : 'chip'} onClick={() => setCat(c)}>{c}</button>)}</div>
+        <div className="chips"><label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>Danh mục:
+          <select value={catId} onChange={(e) => setCatId(e.target.value)} style={{ width: 'auto', minWidth: 220 }} aria-label="Chọn danh mục">
+            <option value="all">Tất cả danh mục</option>
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select></label>
+          <span className="meta" style={{ alignSelf: 'center' }}>{filtered.length} mặt hàng</span></div>
         {loading ? <p>Đang tải trái cây…</p> : filtered.length === 0 ? <p>Không tìm thấy mặt hàng nào khớp. Thử từ khóa khác nhé.</p> : (
           <div className="grid">{filtered.map((p) => (
             <article className="card" key={p.id}>

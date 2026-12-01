@@ -15,18 +15,20 @@ export default function Admin() {
   const [statusFilter, setStatusFilter] = useState('Tất cả');
   const [msg, setMsg] = useState('');
   const [productSource, setProductSource] = useState('local');
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
 
   useEffect(() => { if (sessionStorage.getItem('ve-admin') === '1') setAuthed(true); }, []);
   useEffect(() => { if (!authed) return; loadAll(); }, [authed]);
 
   async function loadAll() {
-    const [o, p, s] = await Promise.all([
+    const [o, p, s, c] = await Promise.all([
       fetch('/api/orders').then((r) => r.json()),
       fetch('/api/products').then((r) => r.json()),
       fetch('/api/settings').then((r) => r.json()),
+      fetch('/api/categories').then((r) => r.json()),
     ]);
-    setOrders(o.orders || []); setProducts(p.products || []); setProductSource(p.source || 'local'); setSettings(s);
+    setOrders(o.orders || []); setProducts(p.products || []); setProductSource(p.source || 'local'); setSettings(s); setCategories(c.categories || []);
   }
   function login(e: React.FormEvent) {
     e.preventDefault();
@@ -113,7 +115,11 @@ export default function Admin() {
               <div className="field"><label>Giá (VND) *</label><input type="number" value={editing.price || ''} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} required /></div>
               <div className="field"><label>Đơn vị</label><input value={editing.unit || ''} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} placeholder="kg / hộp 500g / quả" /></div>
               <div className="field"><label>Tồn kho</label><input type="number" value={editing.stock ?? ''} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} /></div>
-              <div className="field"><label>Danh mục</label><input value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })} /></div>
+              <div className="field"><label>Danh mục</label><select value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
+                <option value="">— Chọn danh mục —</option>
+                {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                {editing.category && !categories.some((c) => c.name === editing.category) ? <option value={editing.category}>{editing.category}</option> : null}
+              </select></div>
               <div className="field"><label>Xuất xứ</label><input value={editing.origin || ''} onChange={(e) => setEditing({ ...editing, origin: e.target.value })} /></div>
               <div className="field"><label>Mùa</label><input value={editing.season || ''} onChange={(e) => setEditing({ ...editing, season: e.target.value })} /></div>
               <div className="field"><label>Emoji + Nhãn</label><input value={editing.emoji || ''} onChange={(e) => setEditing({ ...editing, emoji: e.target.value })} /></div>
