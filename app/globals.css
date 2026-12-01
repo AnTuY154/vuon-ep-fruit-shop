@@ -1,0 +1,70 @@
+/* Vườn Ép Fruit Shop — phong cách Pinterest: nền kem ấm, xanh lá đậm, cam đất, bo tròn mềm, chữ serif cho tiêu đề */
+:root{--cream:#fff8ee;--cream2:#fdf1dc;--green:#2d5a3d;--green-dark:#1e4630;--green-soft:#e6efe7;--terra:#e07856;--terra-dark:#c85f3f;--mustard:#f2b705;--ink:#2b2b26;--muted:#7a756a;--line:#eadfc8;--white:#fff;--radius:20px;--shadow:0 10px 30px rgba(45,90,61,.10)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0}
+input,select,textarea{font:inherit;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+.container{max-width:1180px;margin:0 auto;padding:0 20px}
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,248,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:16px;padding:14px 0;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:700;color:var(--green-dark)}
+.logo span{color:var(--terra)}
+.search{flex:1;min-width:180px;display:flex;gap:8px}
+.search input{border-radius:999px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;background:var(--green);color:#fff;transition:.15s}
+.btn:hover{background:var(--green-dark)}
+.btn-terra{background:var(--terra)} .btn-terra:hover{background:var(--terra-dark)}
+.btn-ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.btn-sm{padding:8px 14px;font-size:14px}
+.cart-btn{position:relative}
+.cart-count{position:absolute;top:-8px;right:-8px;background:var(--terra);color:#fff;min-width:22px;height:22px;border-radius:999px;font-size:12px;display:grid;place-items:center;padding:0 5px}
+.hero{margin:22px 0;border-radius:28px;overflow:hidden;background:linear-gradient(120deg,#2d5a3d,#4a7c59 55%,#e07856);color:#fff;padding:44px 34px;position:relative}
+.hero h1{font-size:clamp(32px,5vw,52px);margin:0 0 10px;line-height:1.1}
+.hero p{opacity:.92;max-width:560px;font-size:17px}
+.hero-cta{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.hero .btn{background:#fff;color:var(--green-dark)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 18px}
+.chip{padding:9px 16px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:14px}
+.chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:18px 0 26px}
+.trust div{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:18px;padding-bottom:40px}
+.card{background:#fff;border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:.18s}
+.card:hover{transform:translateY(-3px)}
+.card-img{height:190px;position:relative;background:linear-gradient(135deg,#fdeecf,#e6efe7);display:grid;place-items:center;overflow:hidden}
+.card-img img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.card-img .emoji{font-size:84px;position:relative;z-index:1}
+.badge{position:absolute;top:12px;left:12px;z-index:2;background:var(--terra);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
+.badge.green{background:var(--green)}
+.card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card-body h3{margin:0;font-size:20px}
+.meta{color:var(--muted);font-size:13.5px}
+.price-row{display:flex;align-items:baseline;gap:10px;margin-top:auto}
+.price{font-size:21px;font-weight:800;color:var(--green-dark)}
+.old{color:var(--muted);text-decoration:line-through;font-size:14px}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:36px;height:36px;border-radius:50%;background:var(--green-soft);font-size:18px;font-weight:800}
+.drawer{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end}
+.overlay{position:absolute;inset:0;background:rgba(30,40,30,.45)}
+.panel{position:relative;width:min(460px,94vw);background:var(--cream);height:100%;overflow:auto;padding:22px}
+.panel h2{margin-top:0}
+.line-item{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;align-items:center}
+.line-item .em{font-size:34px}
+.total-row{display:flex;justify-content:space-between;padding:7px 2px}
+.total-row.big{font-size:19px;font-weight:800;border-top:2px dashed var(--line);margin-top:8px;padding-top:12px}
+.field{margin-bottom:12px} .field label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.err{background:#fdecea;color:#8b1e1e;border:1px solid #f5c6c6;padding:12px;border-radius:14px;margin-bottom:12px}
+.ok-box{background:#e6f4ea;color:#1e4630;border:1px solid #bfe3c8;padding:16px;border-radius:16px;text-align:center}
+.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px}
+.modal-card{position:relative;background:var(--cream);border-radius:24px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:24px}
+.footer{background:var(--green-dark);color:#e8f0e8;margin-top:10px;padding:34px 0}
+.footer a{text-decoration:underline}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{background:var(--green-soft)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--green-soft);color:var(--green-dark)}
+.pill.warn{background:#fdf0d5;color:#8a6d00}
+@media(max-width:640px){.hero{padding:30px 22px}.topbar-in{gap:10px}.logo{font-size:22px}}

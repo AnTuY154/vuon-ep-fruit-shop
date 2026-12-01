@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vườn Ép — Checklist làm shop bán hoa quả</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8ee;color:#2b2b26;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6}
+.wrap{max-width:820px;margin:0 auto;padding:28px 20px 60px}
+h1{font-family:Georgia,serif;font-size:34px;color:#1e4630;margin:0}.sub{color:#7a756a}
+.card{background:#fff;border:1px solid #eadfc8;border-radius:20px;padding:20px 22px;margin:18px 0;box-shadow:0 10px 30px rgba(45,90,61,.08)}
+h2{font-family:Georgia,serif;color:#2d5a3d;margin:0 0 8px;font-size:22px}
+label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed #eadfc8;cursor:pointer}
+label:last-child{border-bottom:0}input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:#2d5a3d}
+code{background:#fdf1dc;padding:2px 7px;border-radius:8px;font-size:13.5px;word-break:break-all}
+pre{background:#1e4630;color:#e8f0e8;padding:16px;border-radius:14px;overflow:auto;font-size:13px;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #eadfc8;padding:8px 10px;text-align:left}th{background:#e6efe7}
+.btn{display:inline-block;background:#2d5a3d;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;cursor:pointer;border:0}
+.note{background:#fdf0d5;border:1px solid #f2d38a;border-radius:14px;padding:12px 14px;margin:10px 0}
+.warn{background:#fdecea;border:1px solid #f5c6c6;border-radius:14px;padding:12px 14px;margin:10px 0}
+@media print{body{background:#fff}.btn{display:none}}
+</style></head><body><div class="wrap">
+<h1>🍊 Vườn Ép — Checklist làm shop bán hoa quả</h1>
+<p class="sub">Mở file này bằng trình duyệt, tick từng việc khi xong, in ra nếu cần. Repo: <b>AnTuY154/vuon-ep-fruit-shop</b> — Next.js, chung 1 source cho shop + admin.<br>Tiến độ lưu tự động trên trình duyệt này.</p>
+<p><button class="btn" onclick="window.print()">🖨️ In checklist này</button> <span id="progress" style="font-weight:700;color:#2d5a3d"></span></p>
+
+<div class="card"><h2>✅ Bước 0 — Những việc đã làm sẵn cho Anh</h2>
+<label><input type="checkbox" checked disabled><span><b>Website bán hoa quả</b> (<code>/</code>): 12 mặt hàng mẫu, tìm kiếm, lọc danh mục, xem chi tiết, giỏ hàng, thanh toán COD / Chuyển khoản / SePay QR, giao diện kiểu Pinterest (nền kem, xanh lá, cam đất).</span></label>
+<label><input type="checkbox" checked disabled><span><b>Website Admin</b> (<code>/admin</code>): xem đơn, đổi trạng thái đơn, thêm/sửa/xóa mặt hàng, xem trạng thái Sheet. Mật khẩu mặc định <code>vuonep123</code>.</span></label>
+<label><input type="checkbox" checked disabled><span><b>API đơn hàng</b> (<code>POST /api/orders</code>): kiểm tra tên, SĐT, địa chỉ, ngày giao, tồn kho → lưu đơn → <b>mặc định trả thành công</b> (mock) để Anh test ngay, sẽ nối Sheet thật ở bước 3.</span></label>
+</div>
+
+<div class="card"><h2>1️⃣ GitHub — nhận repo</h2>
+<label><input type="checkbox"><span>Mở <code>github.com/AnTuY154/vuon-ep-fruit-shop</code>, kiểm tra code đã lên đủ (app/, lib/, data/, CHECKLIST.html, README.md).</span></label>
+<label><input type="checkbox"><span>Clone về máy: <code>git clone https://github.com/AnTuY154/vuon-ep-fruit-shop.git</code> rồi <code>npm install</code> và <code>npm run dev</code> — mở <code>http://localhost:3000</code> xem shop chạy.</span></label>
+<label><input type="checkbox"><span>Đổi mật khẩu admin: copy <code>.env.example</code> thành <code>.env.local</code>, sửa dòng <code>ADMIN_PASSWORD=...</code>. <b>Không</b> commit file <code>.env.local</code> lên GitHub.</span></label>
+</div>
+
+<div class="card"><h2>2️⃣ Google Sheet — làm “database” đơn hàng (15 phút)</h2>
+<p>Sheet là sổ bán hàng: <b>1 dòng = 1 đơn</b>. Tạo Sheet mới tên <b>Vườn Ép — Đơn hàng</b>, tạo tab (sheet con) tên <code>DonHang</code>, dán đúng 17 cột sau vào <b>hàng 1</b>, đúng thứ tự:</p>
+<table><tr><th>#</th><th>Tên cột</th><th>Nội dung / Ví dụ</th><th>Bắt buộc?</th></tr>
+<tr><td>1</td><td>Mã đơn</td><td>VE-20261201-0001 (tự sinh)</td><td>✅</td></tr>
+<tr><td>2</td><td>Ngày nhận đơn</td><td>01/12/2026</td><td>✅</td></tr>
+<tr><td>3</td><td>Giờ nhận</td><td>14:32</td><td>✅</td></tr>
+<tr><td>4</td><td>Tên khách</td><td>Nguyễn Văn Anh</td><td>✅</td></tr>
+<tr><td>5</td><td>SĐT</td><td>0912345678</td><td>✅</td></tr>
+<tr><td>6</td><td>Địa chỉ giao</td><td>Số 12, đường…, Hà Đông</td><td>✅</td></tr>
+<tr><td>7</td><td>Ngày giao mong muốn</td><td>02/12/2026</td><td>✅</td></tr>
+<tr><td>8</td><td>Mặt hàng (tên + SL)</td><td>Xoài cát ×2kg; Cam sành ×1kg</td><td>✅</td></tr>
+<tr><td>9</td><td>Tổng số lượng</td><td>3</td><td>✅</td></tr>
+<tr><td>10</td><td>Đơn giá</td><td>85000; 35000</td><td>✅</td></tr>
+<tr><td>11</td><td>Thành tiền từng món</td><td>170000; 35000</td><td>✅</td></tr>
+<tr><td>12</td><td>Tổng tiền</td><td>225000 (đã gồm ship 20000)</td><td>✅</td></tr>
+<tr><td>13</td><td>Phương thức TT</td><td>COD / Chuyển khoản / SePay QR</td><td>✅</td></tr>
+<tr><td>14</td><td>Trạng thái TT</td><td>Chưa thanh toán / Đã thanh toán</td><td>✅</td></tr>
+<tr><td>15</td><td>Trạng thái đơn</td><td>Mới / Đang chuẩn bị / Đang giao / Hoàn thành / Đã hủy</td><td>✅</td></tr>
+<tr><td>16</td><td>Ghi chú</td><td>Giao buổi chiều, gọi trước 30 phút</td><td>—</td></tr>
+<tr><td>17</td><td>Nguồn</td><td>Web / Admin</td><td>✅</td></tr></table>
+<p><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('cols').innerText);this.innerText='✅ Đã copy!'">📋 Copy 17 tên cột</button></p>
+<p id="cols" style="display:none">Mã đơn	Ngày nhận đơn	Giờ nhận	Tên khách	SĐT	Địa chỉ giao	Ngày giao mong muốn	Mặt hàng (tên + SL)	Tổng số lượng	Đơn giá	Thành tiền từng món	Tổng tiền	Phương thức TT	Trạng thái TT	Trạng thái đơn	Ghi chú	Nguồn</p>
+<label><input type="checkbox"><span>Đã tạo Sheet + tab <code>DonHang</code> + dán đủ 17 cột đúng thứ tự.</span></label>
+<label><input type="checkbox"><span>Định dạng cột SĐT dạng <b>Text</b> (không để Sheet tự đổi 0912… thành số mất số 0). Cột Tổng tiền định dạng tiền VND.</span></label>
+</div>
+
+<div class="card"><h2>3️⃣ Nối Sheet thật — làm sau cũng được (API đang mock thành công)</h2>
+<p>Hiện API vẫn trả thành công và lưu đơn vào <code>data/orders.json</code> để Anh test ngay. Khi sẵn sàng, làm cách A (dễ nhất):</p>
+<label><input type="checkbox"><span>Trong Sheet vừa tạo: <b>Tiện ích mở rộng → Apps Script</b>, dán code dưới, bấm <b>Triển khai → Ứng dụng web</b>, chọn <i>Thực thi với tư cách: Tôi</i>, <i>Người có quyền truy cập: Bất kỳ ai</i>, rồi copy URL Web App.</span></label>
+<pre>function doPost(e){
+  var order = JSON.parse(e.postData.contents).order;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DonHang');
+  var d = new Date(order.createdAt);
+  var items = order.items.map(function(i){return i.name+' ×'+i.qty+i.unit}).join('; ');
+  var prices = order.items.map(function(i){return i.price}).join('; ');
+  var totals = order.items.map(function(i){return i.total}).join('; ');
+  sh.appendRow([order.id, d.toLocaleDateString('vi-VN'), d.toLocaleTimeString('vi-VN'),
+    order.customerName, order.phone, order.address, order.deliveryDate, items,
+    order.totalQty, prices, totals, order.total, order.paymentMethod,
+    order.paymentStatus, order.status, order.note, order.source]);
+  return ContentService.createTextOutput(JSON.stringify({ok:true}));
+}</pre>
+<label><input type="checkbox"><span>Dán URL Web App vào <code>.env.local</code>: <code>GOOGLE_SHEET_WEBHOOK_URL=https://script.google.com/macros/s/…/exec</code> rồi restart server (<code>npm run dev</code> lại).</span></label>
+<label><input type="checkbox"><span>Đặt thử 1 đơn, mở Sheet kiểm tra: dòng mới có đủ mã đơn, ngày nhận, tên, SĐT, mặt hàng, tổng tiền, ghi chú.</span></label>
+<div class="note">Cách B (nâng cao): dùng Service Account + Sheets API — điền <code>GOOGLE_SHEET_ID</code>, <code>GOOGLE_SERVICE_ACCOUNT_EMAIL</code>, <code>GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY</code> trong <code>.env.example</code>. Chỉ làm khi Anh cần, không bắt buộc.</div>
+</div>
+
+<div class="card"><h2>4️⃣ Deploy lên mạng (Vercel — miễn phí)</h2>
+<label><input type="checkbox"><span>Vào <code>vercel.com</code> → Add New Project → Import repo <code>vuon-ep-fruit-shop</code> → Deploy.</span></label>
+<label><input type="checkbox"><span>Trong Vercel: Settings → Environment Variables → thêm <code>ADMIN_PASSWORD</code> và (sau bước 3) <code>GOOGLE_SHEET_WEBHOOK_URL</code> → Redeploy.</span></label>
+<label><input type="checkbox"><span>Mở link Vercel trên điện thoại, test lại 1 đơn thật.</span></label>
+<div class="warn"><b>Lưu ý:</b> bản deploy Vercel dùng file JSON local nên đơn sẽ lưu theo từng lần deploy — Sheet mới là sổ chính thức. Vì vậy nên nối Sheet thật (bước 3) trước khi bán thật.</div>
+</div>
+
+<div class="card"><h2>5️⃣ Test trước khi bán thật</h2>
+<label><input type="checkbox"><span>Shop: tìm “xoài”, lọc danh mục, bấm Xem chi tiết, thêm 2 món vào giỏ, tăng/giảm số lượng.</span></label>
+<label><input type="checkbox"><span>Checkout: bỏ trống tên/SĐT → phải báo lỗi; nhập SĐT sai (9 số) → phải báo lỗi; nhập đủ → đặt thành công, hiện mã đơn VE-…</span></label>
+<label><input type="checkbox"><span>Admin: vào <code>/admin</code>, thấy đơn vừa đặt, đổi trạng thái Mới → Đang chuẩn bị → Hoàn thành.</span></label>
+<label><input type="checkbox"><span>Admin → Mặt hàng: sửa giá 1 món, thêm 1 món mới, xóa 1 món test — quay lại shop kiểm tra giá đổi theo.</span></label>
+</div>
+
+<div class="card"><h2>6️⃣ Việc Anh cần gửi / chốt để bán thật</h2>
+<label><input type="checkbox"><span><b>Giá thật + tồn kho</b> từng món (giá mẫu hiện tại chỉ để test: xoài 85k/kg, cam 35k/kg…).</span></label>
+<label><input type="checkbox"><span><b>Ảnh thật</b> từng loại quả (chụp ban ngày, nền trắng) — gửi link ảnh hoặc file, mình thay vào <code>data/products.json</code>.</span></label>
+<label><input type="checkbox"><span><b>Phí ship + khu vực giao</b>: hiện miễn phí ship đơn ≥300k, còn lại 20k. Muốn đổi thì nói mình.</span></label>
+<label><input type="checkbox"><span><b>Thanh toán thật</b>: số tài khoản / mã QR SePay (nếu dùng Chuyển khoản / SePay QR) — hiện 2 hình thức này đang tạm mặc định “đã thanh toán”.</span></label>
+<label><input type="checkbox"><span><b>Tên shop, SĐT, địa chỉ</b> muốn hiện ở chân trang (hiện đang để chung chung “Vườn Ép”).</span></label>
+</div>
+</div>
+<script>
+const boxes=[...document.querySelectorAll('input[type=checkbox]:not([disabled])')];
+const saved=JSON.parse(localStorage.getItem('ve-checklist')||'[]');
+boxes.forEach((b,i)=>{b.checked=!!saved[i];b.onchange=()=>{localStorage.setItem('ve-checklist',JSON.stringify(boxes.map(x=>x.checked)));upd();}});
+function upd(){const d=boxes.filter(b=>b.checked).length;document.getElementById('progress').innerText='Đã xong '+d+'/'+boxes.length+' việc';}
+upd();
+</script></body></html>

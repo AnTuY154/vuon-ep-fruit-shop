@@ -1,0 +1,141 @@
+'use client';
+import { useEffect, useState } from 'react';
+import type { Order, Product } from '@/lib/types';
+import { formatVND } from '@/lib/types';
+
+const STATUSES = ['Mới', 'Đang chuẩn bị', 'Đang giao', 'Hoàn thành', 'Đã hủy'];
+
+export default function Admin() {
+  const [authed, setAuthed] = useState(false);
+  const [pw, setPw] = useState('');
+  const [tab, setTab] = useState<'orders' | 'products' | 'settings'>('orders');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [settings, setSettings] = useState<any>(null);
+  const [statusFilter, setStatusFilter] = useState('Tất cả');
+  const [msg, setMsg] = useState('');
+  const [editing, setEditing] = useState<Partial<Product> | null>(null);
+
+  useEffect(() => { if (sessionStorage.getItem('ve-admin') === '1') setAuthed(true); }, []);
+  useEffect(() => { if (!authed) return; loadAll(); }, [authed]);
+
+  async function loadAll() {
+    const [o, p, s] = await Promise.all([
+      fetch('/api/orders').then((r) => r.json()),
+      fetch('/api/products').then((r) => r.json()),
+      fetch('/api/settings').then((r) => r.json()),
+    ]);
+    setOrders(o.orders || []); setProducts(p.products || []); setSettings(s);
+  }
+  function login(e: React.FormEvent) {
+    e.preventDefault();
+    if (pw === 'vuonep123') { sessionStorage.setItem('ve-admin', '1'); setAuthed(true); }
+    else setMsg('Sai mật khẩu. Mặc định: vuonep123 (đổi trong .env.local).');
+  }
+  async function updateStatus(id: string, status: string) {
+    await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) });
+    loadAll();
+  }
+  async function saveProduct(e: React.FormEvent) {
+    e.preventDefault();
+    const isNew = !editing?.id;
+    const res = await fetch(isNew ? '/api/products' : `/api/products/${editing!.id}`, {
+      method: isNew ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editing),
+    });
+    const d = await res.json();
+    if (!res.ok) { setMsg(d.error || 'Lưu thất bại.'); return; }
+    setEditing(null); setMsg(isNew ? '✅ Đã thêm mặt hàng mới.' : '✅ Đã cập nhật mặt hàng.'); loadAll();
+  }
+  async function deleteProduct(id: string, name: string) {
+    if (!confirm(`Xóa mặt hàng "${name}"?`)) return;
+    await fetch(`/api/products/${id}`, { method: 'DELETE' }); loadAll();
+  }
+
+  if (!authed) return (
+    <div className="container" style={{ maxWidth: 460, paddingTop: 80 }}>
+      <h1 className="serif">🔐 Admin — Vườn Ép</h1>
+      <p className="meta">Chỉ chủ shop vào được. Mật khẩu mặc định <b>vuonep123</b> — đổi trong <code>.env.local</code> (ADMIN_PASSWORD).</p>
+      {msg && <div className="err">{msg}</div>}
+      <form onSubmit={login}><div className="field"><label>Mật khẩu</label><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></div>
+      <button className="btn" style={{ width: '100%' }}>Vào trang quản lý</button></form>
+      <p><a href="/">← Về trang bán hàng</a></p>
+    </div>
+  );
+
+  const shownOrders = orders.filter((o) => statusFilter === 'Tất cả' || o.status === statusFilter);
+  const revenue = orders.filter((o) => o.status !== 'Đã hủy').reduce((s, o) => s + o.total, 0);
+
+  return (
+    <div>
+      <header className="topbar"><div className="container topbar-in">
+        <a className="logo serif" href="/">🍊 Vườn Ép<span>.</span></a><b>Trang quản lý</b>
+        <span style={{ flex: 1 }} /><a className="btn btn-ghost btn-sm" href="/">Xem shop</a>
+        <button className="btn btn-ghost btn-sm" onClick={() => { sessionStorage.removeItem('ve-admin'); setAuthed(false); }}>Đăng xuất</button>
+      </div></header>
+      <main className="container" style={{ paddingTop: 20 }}>
+        <div className="trust">
+          <div>🧾 <b>{orders.length} đơn hàng</b><br /><span className="meta">{orders.filter((o) => o.status === 'Mới').length} đơn mới chưa xử lý</span></div>
+          <div>💰 <b>{formatVND(revenue)}</b><br /><span className="meta">Doanh thu (trừ đơn đã hủy)</span></div>
+          <div>🍎 <b>{products.length} mặt hàng</b><br /><span className="meta">{products.reduce((s, p) => s + p.stock, 0)} đơn vị còn trong kho</span></div>
+          <div>📋 <b>Google Sheet</b><br /><span className="meta">{settings?.sheet?.label || '…'}</span></div>
+        </div>
+        <div className="chips">
+          <button className={tab === 'orders' ? 'chip active' : 'chip'} onClick={() => setTab('orders')}>📋 Đơn hàng</button>
+          <button className={tab === 'products' ? 'chip active' : 'chip'} onClick={() => setTab('products')}>🍎 Mặt hàng</button>
+          <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>⚙️ Cài đặt Sheet</button>
+        </div>
+        {msg && <div className="ok-box" style={{ marginBottom: 14 }}>{msg}</div>}
+
+        {tab === 'orders' && <>
+          <div className="chips">{['Tất cả', ...STATUSES].map((s) => <button key={s} className={statusFilter === s ? 'chip active' : 'chip'} onClick={() => setStatusFilter(s)}>{s}</button>)}</div>
+          {shownOrders.length === 0 ? <p>Chưa có đơn nào ở trạng thái này.</p> : (
+            <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mã đơn / Ngày nhận</th><th>Khách hàng</th><th>Mặt hàng</th><th>Tổng tiền</th><th>Thanh toán</th><th>Trạng thái</th></tr></thead><tbody>
+              {shownOrders.map((o) => <tr key={o.id}>
+                <td><b>{o.id}</b><br /><span className="meta">{new Date(o.createdAt).toLocaleString('vi-VN')}<br />Giao: {o.deliveryDate}</span></td>
+                <td><b>{o.customerName}</b><br />{o.phone}<br /><span className="meta">{o.address}</span>{o.note ? <><br /><span className="meta">📝 {o.note}</span></> : null}</td>
+                <td>{o.items.map((i) => <div key={i.productId}>{i.name} × {i.qty} {i.unit} — {formatVND(i.total)}</div>)}</td>
+                <td><b>{formatVND(o.total)}</b><br /><span className="meta">Ship {o.shippingFee === 0 ? '0đ' : formatVND(o.shippingFee)}</span></td>
+                <td>{o.paymentMethod}<br /><span className="pill">{o.paymentStatus}</span></td>
+                <td><select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
+              </tr>)}
+            </tbody></table></div>
+          )}
+        </>}
+
+        {tab === 'products' && <>
+          <button className="btn" style={{ marginBottom: 14 }} onClick={() => setEditing({ name: '', price: 0, unit: 'kg', stock: 0, category: 'Trái cây theo mùa', origin: '', season: 'Quanh năm', emoji: '🍎', image: '', desc: '', rating: 5 })}>＋ Thêm mặt hàng mới</button>
+          {editing && <form onSubmit={saveProduct} style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 18, marginBottom: 16 }}>
+            <h3 className="serif" style={{ marginTop: 0 }}>{editing.id ? 'Sửa mặt hàng' : 'Thêm mặt hàng mới'}</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="field"><label>Tên *</label><input value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required /></div>
+              <div className="field"><label>Giá (VND) *</label><input type="number" value={editing.price || ''} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} required /></div>
+              <div className="field"><label>Đơn vị</label><input value={editing.unit || ''} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} placeholder="kg / hộp 500g / quả" /></div>
+              <div className="field"><label>Tồn kho</label><input type="number" value={editing.stock ?? ''} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} /></div>
+              <div className="field"><label>Danh mục</label><input value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })} /></div>
+              <div className="field"><label>Xuất xứ</label><input value={editing.origin || ''} onChange={(e) => setEditing({ ...editing, origin: e.target.value })} /></div>
+              <div className="field"><label>Mùa</label><input value={editing.season || ''} onChange={(e) => setEditing({ ...editing, season: e.target.value })} /></div>
+              <div className="field"><label>Emoji + Nhãn</label><input value={editing.emoji || ''} onChange={(e) => setEditing({ ...editing, emoji: e.target.value })} /></div>
+            </div>
+            <div className="field"><label>Ảnh (link Unsplash)</label><input value={editing.image || ''} onChange={(e) => setEditing({ ...editing, image: e.target.value })} /></div>
+            <div className="field"><label>Mô tả</label><textarea rows={2} value={editing.desc || ''} onChange={(e) => setEditing({ ...editing, desc: e.target.value })} /></div>
+            <button className="btn">💾 Lưu mặt hàng</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
+          </form>}
+          <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
+            {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}</td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>
+              <td><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Sửa</button> <button className="btn btn-ghost btn-sm" onClick={() => deleteProduct(p.id, p.name)}>Xóa</button></td></tr>)}
+          </tbody></table></div>
+        </>}
+
+        {tab === 'settings' && <div style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 20 }}>
+          <h3 className="serif">⚙️ Cài đặt Google Sheet — làm sau</h3>
+          <p><b>Trạng thái hiện tại:</b> {settings?.sheet?.label}</p>
+          <p>API đặt hàng (<code>/api/orders</code>) hiện <b>mặc định trả thành công</b> và lưu đơn vào <code>data/orders.json</code> để admin xem được ngay. Khi Anh sẵn sàng nối Sheet thật, làm theo <b>CHECKLIST.html bước 3</b>:</p>
+          <ol><li>Tạo Google Sheet với đúng 17 cột (xem bảng dưới) — tab tên <code>{settings?.sheetTab || 'DonHang'}</code>.</li><li>Tạo Apps Script Web App (dán code mẫu trong CHECKLIST) → lấy URL → điền vào <code>.env.local</code> dòng <code>GOOGLE_SHEET_WEBHOOK_URL</code> → restart server.</li><li>Đặt thử 1 đơn, mở Sheet kiểm tra dòng mới có đủ: mã đơn, ngày nhận, tên, SĐT, mặt hàng, tổng tiền, ghi chú.</li></ol>
+          <h4>Cột trong Sheet (đúng thứ tự)</h4>
+          <p>{settings?.columns?.map((c: string, i: number) => <span key={c} className="pill" style={{ margin: '2px' }}>{i + 1}. {c}</span>)}</p>
+          <p className="meta">Lưu ý: phần cài đặt này Anh sẽ tự tạo sau — hiện chưa có form nhập key trong admin để tránh lộ key. Điền key vào <code>.env.local</code> trên máy chủ, không dán key lên chat hay lên GitHub.</p>
+        </div>}
+      </main>
+    </div>
+  );
+}

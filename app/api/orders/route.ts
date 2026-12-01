@@ -1,0 +1,76 @@
+import { NextResponse } from 'next/server';
+import { getOrders, getProducts, nextOrderId, saveOrders, saveProducts } from '@/lib/db';
+import { appendOrderToSheet } from '@/lib/sheets';
+import type { Order, OrderItem } from '@/lib/types';
+
+export async function GET() {
+  const orders = getOrders().slice().reverse();
+  return NextResponse.json({ ok: true, orders, total: orders.length });
+}
+
+export async function POST(req: Request) {
+  const body = await req.json();
+  const { customerName, phone, address, deliveryDate, items, paymentMethod, note } = body as {
+    customerName?: string; phone?: string; address?: string; deliveryDate?: string;
+    items?: { id: string; qty: number }[]; paymentMethod?: string; note?: string;
+  };
+
+  // Validate các trường bắt buộc — đúng như cột Sheet yêu cầu.
+  if (!customerName?.trim()) return NextResponse.json({ ok: false, error: 'Vui lòng nhập tên người mua.' }, { status: 400 });
+  if (!/^0\d{8,9}$/.test((phone || '').trim())) return NextResponse.json({ ok: false, error: 'SĐT chưa đúng (10 số, bắt đầu bằng 0).' }, { status: 400 });
+  if (!address?.trim()) return NextResponse.json({ ok: false, error: 'Vui lòng nhập địa chỉ giao hàng.' }, { status: 400 });
+  if (!deliveryDate) return NextResponse.json({ ok: false, error: 'Vui lòng chọn ngày giao hàng.' }, { status: 400 });
+  if (!items?.length) return NextResponse.json({ ok: false, error: 'Giỏ hàng đang trống.' }, { status: 400 });
+
+  const products = getProducts();
+  const orderItems: OrderItem[] = [];
+  for (const it of items) {
+    const p = products.find((x) => x.id === it.id);
+    if (!p) return NextResponse.json({ ok: false, error: `Mặt hàng không còn bán: ${it.id}` }, { status: 400 });
+    if (it.qty > p.stock) return NextResponse.json({ ok: false, error: `${p.name} chỉ còn ${p.stock} ${p.unit}.` }, { status: 400 });
+    orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit: p.unit, price: p.price, total: p.price * it.qty });
+  }
+  const subtotal = orderItems.reduce((s, x) => s + x.total, 0);
+  const shippingFee = subtotal >= 300000 ? 0 : 20000;
+  const order: Order = {
+    id: nextOrderId(),
+    createdAt: new Date().toISOString(),
+    deliveryDate,
+    customerName: customerName.trim(),
+    phone: phone.trim(),
+    address: address.trim(),
+    items: orderItems,
+    totalQty: orderItems.reduce((s, x) => s + x.qty, 0),
+    subtotal,
+    shippingFee,
+    total: subtotal + shippingFee,
+    paymentMethod: (paymentMethod as Order['paymentMethod']) || 'COD',
+    paymentStatus: paymentMethod === 'COD' ? 'Chưa thanh toán' : 'Đã thanh toán',
+    status: 'Mới',
+    note: (note || '').trim(),
+    source: 'Web',
+  };
+
+  // 1) Lưu local (luôn thành công) + trừ tồn kho
+  const orders = getOrders();
+  orders.push(order);
+  saveOrders(orders);
+  saveProducts(products.map((p) => {
+    const sold = orderItems.find((x) => x.productId === p.id);
+    return sold ? { ...p, stock: Math.max(0, p.stock - sold.qty) } : p;
+  }));
+
+  // 2) Ghi vào Google Sheet — hiện mặc định thành công (mock), xem lib/sheets.ts
+  const sheet = await appendOrderToSheet(order);
+  return NextResponse.json({ ok: true, order, sheet }, { status: 201 });
+}
+
+export async function PATCH(req: Request) {
+  const { id, status } = await req.json();
+  const orders = getOrders();
+  const o = orders.find((x) => x.id === id);
+  if (!o) return NextResponse.json({ ok: false, error: 'Không tìm thấy đơn.' }, { status: 404 });
+  if (status) o.status = status;
+  saveOrders(orders);
+  return NextResponse.json({ ok: true, order: o });
+}
