@@ -70,10 +70,10 @@ function rowToProduct(row: (string | number | null)[]): Product | null {
   return {
     id: slug || `sp-${Date.now().toString(36)}`,
     name: String(name).trim(),
-    price: Number(price) || 0,
+    price: toNum(price, 0),
     unit: String(unit || 'kg').trim(),
-    oldPrice: oldPrice ? Number(oldPrice) : undefined,
-    stock: Number(stock ?? 0),
+    oldPrice: oldPrice ? toNum(oldPrice) : undefined,
+    stock: toNum(stock, 0),
     category: String(category || 'Trái cây theo mùa').trim(),
     origin: String(origin || '').trim(),
     season: String(season || 'Quanh năm').trim(),
@@ -82,19 +82,46 @@ function rowToProduct(row: (string | number | null)[]): Product | null {
     image,
     images,
     desc: String(desc || '').trim(),
-    rating: Number(rating ?? 5),
+    rating: toNum(rating, 5),
   };
 }
 
-/** Đọc tab SanPham qua gviz (chỉ cần Sheet chia sẻ "Bất kỳ ai có link đều xem được"). */
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+
+/** Parse CSV của Google Sheets (ô có dấu phẩy được bọc trong "...", "" là dấu "). */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cur = '', inQ = false;
+  const pushCell = () => { row.push(cur); cur = ''; };
+  const pushRow = () => { pushCell(); rows.push(row); row = []; };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+      else cur += ch;
+    } else if (ch === '"') inQ = true;
+    else if (ch === ',') pushCell();
+    else if (ch === '\n') pushRow();
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length) pushRow();
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+
+/** Số kiểu VN: "4,9" -> 4.9, "85.000" -> 85000. */
+function toNum(v: unknown, fallback = 0): number {
+  const n = Number(String(v ?? '').trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/** Đọc tab SanPham qua gviz dạng CSV (chỉ cần Sheet chia sẻ "Bất kỳ ai có link đều xem được").
+ *  Lưu ý: endpoint gviz JSON bị Google chặn với UA mặc định của server, nên dùng
+ *  bản CSV + giả UA trình duyệt — đã kiểm chứng đọc được Sheet công khai. */
 async function fetchViaGviz(sheetId: string): Promise<Product[] | null> {
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/json?tqx=out:json&sheet=SanPham`;
-  const res = await fetch(url, { next: { revalidate: 60 } });
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=SanPham`;
+  const res = await fetch(url, { next: { revalidate: 60 }, headers: { 'User-Agent': BROWSER_UA } });
   if (!res.ok) return null;
-  const text = await res.text();
-  const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-  const rows: any[][] = (json.table?.rows || []).map((r: any) =>
-    (r.c || []).map((c: any) => (c == null ? null : c.v)));
+  const rows = parseCsv(await res.text()).slice(1); // bỏ hàng tiêu đề
   return rows.map(rowToProduct).filter((p): p is Product => !!p);
 }
 
@@ -156,15 +183,12 @@ export function slugify(text: string) {
 }
 
 async function fetchCategoriesViaGviz(sheetId: string): Promise<Category[] | null> {
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/json?tqx=out:json&sheet=DanhMuc`;
-  const res = await fetch(url, { next: { revalidate: 60 } });
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=DanhMuc`;
+  const res = await fetch(url, { next: { revalidate: 60 }, headers: { 'User-Agent': BROWSER_UA } });
   if (!res.ok) return null;
-  const text = await res.text();
-  const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-  const rows: any[][] = (json.table?.rows || []).map((r: any) =>
-    (r.c || []).map((c: any) => (c == null ? null : c.v)));
+  const rows = parseCsv(await res.text()).slice(1); // bỏ hàng tiêu đề
   return rows
-    .map(([id, name]) => ({ id: id ? String(id).trim() : slugify(String(name || '')), name: String(name || '').trim() }))
+    .map(([id, name]) => ({ id: slugify(String(id || name || '')), name: String(name || '').trim() }))
     .filter((c) => c.name);
 }
 
