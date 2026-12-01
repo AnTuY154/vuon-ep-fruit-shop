@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getOrders, saveOrders } from '@/lib/db';
+import { updateSheetOrderStatus } from '@/lib/sheets';
 
 /** PATCH /api/orders/:id — đổi trạng thái đơn (REST). Cũng hỗ trợ PATCH /api/orders với {id, status} trong body. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -10,6 +11,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!o) return NextResponse.json({ ok: false, error: 'Không tìm thấy đơn.' }, { status: 404 });
   if (body.status) o.status = body.status;
   if (body.paymentStatus) o.paymentStatus = body.paymentStatus;
-  saveOrders(orders);
-  return NextResponse.json({ ok: true, order: o });
+  // Ghi trạng thái vào Sheet (nguồn bền); file local trên Vercel chỉ là /tmp tạm.
+  const sheetUpdated = body.status ? await updateSheetOrderStatus(id, body.status) : false;
+  try { saveOrders(orders); } catch (e) { console.warn('[orders] lưu local thất bại:', (e as Error).message); }
+  return NextResponse.json({ ok: true, order: o, sheetUpdated });
 }

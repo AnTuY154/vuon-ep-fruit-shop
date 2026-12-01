@@ -60,8 +60,9 @@ function parseSheetDateTime(dateStr: string, timeStr: string): string | null {
   if (!m) return null;
   const [, d, mo, y] = m;
   const t = String(timeStr || '00:00:00').trim().split(':');
-  const dt = new Date(Number(y), Number(mo) - 1, Number(d), Number(t[0] || 0), Number(t[1] || 0), Number(t[2] || 0));
-  return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+  // Giờ Sheet là giờ Việt Nam (UTC+7) — trừ 7h để ra mốc UTC đúng.
+  const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(t[0] || 0) - 7, Number(t[1] || 0), Number(t[2] || 0));
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 
 function rowToOrder(row: string[]): Order | null {
@@ -91,12 +92,31 @@ function rowToOrder(row: string[]): Order | null {
 }
 
 /** Đọc đơn từ tab DonHang qua gviz CSV. Trả [] khi chưa cấu hình/lỗi. */
+/** Đổi trạng thái đơn trong tab DonHang qua Apps Script webhook.
+ *  Trả true khi webhook xác nhận đã cập nhật. Cần Mã.gs hỗ trợ action 'updateStatus'. */
+export async function updateSheetOrderStatus(id: string, status: string): Promise<boolean> {
+  const url = process.env.GOOGLE_SHEET_WEBHOOK_URL;
+  if (!url) return false;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'updateStatus', id, status }),
+    });
+    if (!res.ok) return false;
+    const d = await res.json().catch(() => ({}));
+    return d.ok === true || d.updated === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getSheetOrders(): Promise<Order[]> {
   const sheetId = process.env.GOOGLE_SHEET_ID;
   if (!sheetId) return [];
   try {
     const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=DonHang`;
-    const res = await fetch(url, { next: { revalidate: 30 }, headers: { 'User-Agent': BROWSER_UA } });
+    const res = await fetch(url, { cache: 'no-store', headers: { 'User-Agent': BROWSER_UA } });
     if (!res.ok) return [];
     return parseCsv(await res.text()).slice(1).map(rowToOrder).filter((o): o is Order => !!o);
   } catch {
@@ -166,7 +186,8 @@ function parseCsv(text: string): string[][] {
 
 /** Số kiểu VN: "4,9" -> 4.9, "85.000" -> 85000. */
 function toNum(v: unknown, fallback = 0): number {
-  const n = Number(String(v ?? '').trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  const cleaned = String(v ?? '').trim().replace(/[^\d.,-]/g, '');
+  const n = Number(cleaned.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : fallback;
 }
 

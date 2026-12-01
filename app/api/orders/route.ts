@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getOrders, getProducts, nextOrderId, saveOrders, saveProducts } from '@/lib/db';
-import { appendOrderToSheet, getSheetOrders } from '@/lib/sheets';
+import { appendOrderToSheet, getSheetOrders, updateSheetOrderStatus } from '@/lib/sheets';
 import type { Order, OrderItem } from '@/lib/types';
 
 export async function GET() {
@@ -88,6 +88,8 @@ export async function PATCH(req: Request) {
     orders.push(o);
   }
   if (status) o.status = status;
+  // Ghi trạng thái vào Sheet (nguồn bền); file local trên Vercel chỉ là /tmp tạm.
+  const sheetUpdated = status ? await updateSheetOrderStatus(id, status) : false;
   try { saveOrders(orders); } catch (e) { console.warn('[orders] lưu local thất bại:', (e as Error).message); }
-  return NextResponse.json({ ok: true, order: o });
+  return NextResponse.json({ ok: true, order: o, sheetUpdated });
 }
