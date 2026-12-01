@@ -16,7 +16,10 @@ function writeJson(file: string, data: unknown) {
 }
 
 export function getProducts(): Product[] {
-  return readJson<Product[]>('products.json', []);
+  return readJson<Product[]>('products.json', []).map((p) => {
+    const images = (p.images?.length ? p.images : p.image ? [p.image] : []).filter(Boolean);
+    return { ...p, images, image: images[0] || p.image || '' };
+  });
 }
 export function saveProducts(list: Product[]) {
   writeJson('products.json', list);

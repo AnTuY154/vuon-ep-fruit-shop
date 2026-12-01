@@ -32,6 +32,7 @@ export async function POST(req: Request) {
     tag: body.tag || undefined,
     emoji: body.emoji || '🍎',
     image: body.image || '',
+    images: (Array.isArray(body.images) ? body.images : body.image ? [body.image] : []).filter(Boolean).slice(0, 3),
     desc: body.desc || '',
     rating: Number(body.rating ?? 5),
   };

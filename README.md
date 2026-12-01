@@ -43,3 +43,17 @@ lib/db.ts               Đọc/ghi JSON local (products, orders)
 data/products.json      12 mặt hàng mẫu (xoài, dưa hấu, cam, bưởi…)
 CHECKLIST.html          Checklist + hướng dẫn cho chủ shop
 ```
+
+## Ảnh sản phẩm — Cloudinary (miễn phí)
+
+Mỗi sản phẩm có tối đa 3 ảnh (ảnh 1 là ảnh bìa). Admin tải ảnh lên trực tiếp qua
+Cloudinary gói Free (25 credits/tháng, không cần thẻ) hoặc dán link ảnh tay.
+
+1. Tạo tài khoản free tại https://cloudinary.com, vào **Settings → Upload → Add upload preset**,
+   chọn **Signing mode: Unsigned**, lưu lại tên preset.
+2. Điền vào `.env.local` (local) và vào Vercel → Settings → Environment Variables (deploy):
+   `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=<tên cloud>` và
+   `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=<tên preset>`.
+3. Không cần API secret — upload unsigned không dùng secret, đừng dán secret vào đâu cả.
+
+Tab SanPham trong Sheet có 3 cột ảnh: `Ảnh 1 (URL)`, `Ảnh 2 (URL)`, `Ảnh 3 (URL)`.

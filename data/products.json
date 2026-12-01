@@ -13,7 +13,10 @@
     "season": "Hạ",
     "stock": 42,
     "tag": "Bán chạy",
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -28,7 +31,10 @@
     "season": "Hạ",
     "stock": 60,
     "tag": "Mới",
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1589984662646-e7b2e4962f18?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -42,7 +48,10 @@
     "rating": 4.9,
     "season": "Đông",
     "stock": 80,
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -58,7 +67,10 @@
     "season": "Thu",
     "stock": 35,
     "tag": "Giảm giá",
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -72,7 +84,10 @@
     "rating": 4.7,
     "season": "Quanh năm",
     "stock": 50,
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1536511132770-e5058c7e8c46?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -87,7 +102,10 @@
     "season": "Xuân",
     "stock": 24,
     "tag": "Bán chạy",
-    "unit": "hộp 500g"
+    "unit": "hộp 500g",
+    "images": [
+      "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -102,7 +120,10 @@
     "season": "Hạ",
     "stock": 30,
     "tag": "Theo mùa",
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1425934398893-310a009a77f9?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -116,7 +137,10 @@
     "rating": 4.8,
     "season": "Hạ",
     "stock": 40,
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1596591606975-97ee5cef3a1e?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Trái cây theo mùa",
@@ -130,7 +154,10 @@
     "rating": 4.7,
     "season": "Hạ",
     "stock": 55,
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1527325678964-54921661f888?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Nhập khẩu",
@@ -144,7 +171,10 @@
     "rating": 4.8,
     "season": "Quanh năm",
     "stock": 70,
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Nhập khẩu",
@@ -160,7 +190,10 @@
     "season": "Quanh năm",
     "stock": 45,
     "tag": "Nhập khẩu",
-    "unit": "kg"
+    "unit": "kg",
+    "images": [
+      "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=800&q=80"
+    ]
   },
   {
     "category": "Combo / Giỏ quà",
@@ -175,6 +208,9 @@
     "season": "Quanh năm",
     "stock": 15,
     "tag": "Quà tặng",
-    "unit": "giỏ 3kg"
+    "unit": "giỏ 3kg",
+    "images": [
+      "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=800&q=80"
+    ]
   }
 ]

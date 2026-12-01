@@ -10,7 +10,8 @@ export type Product = {
   season: string; // Xuân | Hạ | Thu | Đông | Quanh năm
   tag?: string; // "Bán chạy" | "Mới" | "Giảm giá" ...
   emoji: string;
-  image: string; // Unsplash URL, có fallback emoji nếu ảnh lỗi
+  image: string; // Ảnh bìa (ảnh đầu tiên), có fallback emoji nếu ảnh lỗi
+  images?: string[]; // Tối đa 3 ảnh/sản phẩm — Ảnh 1 là ảnh bìa
   desc: string;
   rating: number;
 };

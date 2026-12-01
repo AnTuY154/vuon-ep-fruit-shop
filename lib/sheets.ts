@@ -57,11 +57,13 @@ import type { Product } from './types';
 /** Thứ tự cột trong tab SanPham — 1 dòng = 1 mặt hàng. */
 export const SANPHAM_COLUMNS = [
   'ID', 'Tên', 'Giá (VND)', 'Đơn vị', 'Giá cũ (VND)', 'Tồn kho', 'Danh mục',
-  'Xuất xứ', 'Mùa', 'Nhãn', 'Emoji', 'Ảnh (URL)', 'Mô tả', 'Đánh giá',
+  'Xuất xứ', 'Mùa', 'Nhãn', 'Emoji', 'Ảnh 1 (URL)', 'Ảnh 2 (URL)', 'Ảnh 3 (URL)', 'Mô tả', 'Đánh giá',
 ];
 
 function rowToProduct(row: (string | number | null)[]): Product | null {
-  const [id, name, price, unit, oldPrice, stock, category, origin, season, tag, emoji, image, desc, rating] = row;
+  const [id, name, price, unit, oldPrice, stock, category, origin, season, tag, emoji, img1, img2, img3, desc, rating] = row;
+  const images = [img1, img2, img3].map((u) => String(u || '').trim()).filter(Boolean);
+  const image = images[0] || '';
   if (!name || !price) return null;
   const slug = String(id || name).trim().toLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -77,7 +79,8 @@ function rowToProduct(row: (string | number | null)[]): Product | null {
     season: String(season || 'Quanh năm').trim(),
     tag: tag ? String(tag).trim() : undefined,
     emoji: String(emoji || '🍎').trim(),
-    image: String(image || '').trim(),
+    image,
+    images,
     desc: String(desc || '').trim(),
     rating: Number(rating ?? 5),
   };
@@ -107,7 +110,7 @@ async function fetchViaWebhook(webhook: string): Promise<Product[] | null> {
   if (typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
     return rows.map((o: any) => rowToProduct([
       o['ID'], o['Tên'], o['Giá (VND)'], o['Đơn vị'], o['Giá cũ (VND)'], o['Tồn kho'],
-      o['Danh mục'], o['Xuất xứ'], o['Mùa'], o['Nhãn'], o['Emoji'], o['Ảnh (URL)'], o['Mô tả'], o['Đánh giá'],
+      o['Danh mục'], o['Xuất xứ'], o['Mùa'], o['Nhãn'], o['Emoji'], o['Ảnh 1 (URL)'], o['Ảnh 2 (URL)'], o['Ảnh 3 (URL)'], o['Mô tả'], o['Đánh giá'],
     ])).filter((p): p is Product => !!p);
   }
   return rows.map(rowToProduct).filter((p): p is Product => !!p);

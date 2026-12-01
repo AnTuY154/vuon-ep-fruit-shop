@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Product } from '@/lib/types';
 import { formatVND } from '@/lib/types';
+import { optimizeUrl } from '@/lib/cloudinary';
 
 type Cart = Record<string, number>;
 const FREE_SHIP = 300000;
@@ -17,6 +18,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [detail, setDetail] = useState<Product | null>(null);
+  const [detailImg, setDetailImg] = useState(0);
   const [detailQty, setDetailQty] = useState(1);
   const [form, setForm] = useState({ customerName: '', phone: '', address: '', deliveryDate: '', paymentMethod: 'COD' as 'COD' | 'Chuyển khoản' | 'SePay QR', note: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -91,9 +93,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         {loading ? <p>Đang tải trái cây…</p> : filtered.length === 0 ? <p>Không tìm thấy mặt hàng nào khớp. Thử từ khóa khác nhé.</p> : (
           <div className="grid">{filtered.map((p) => (
             <article className="card" key={p.id}>
-              <div className="card-img" onClick={() => { setDetail(p); setDetailQty(1); }} style={{ cursor: 'pointer' }}>
+              <div className="card-img" onClick={() => { setDetail(p); setDetailQty(1); setDetailImg(0); }} style={{ cursor: 'pointer' }}>
                 {p.tag && <span className="badge">{p.tag}</span>}
-                {p.image ? <img src={p.image} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} /> : null}
+                {(p.images?.[0] || p.image) ? <img src={optimizeUrl(p.images?.[0] || p.image, 600)} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} /> : null}
                 <span className="emoji">{p.emoji}</span>
               </div>
               <div className="card-body">
@@ -103,7 +105,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 <div className="price-row"><span className="price">{formatVND(p.price)}<span style={{ fontSize: 13, fontWeight: 600 }}> /{p.unit}</span></span>{p.oldPrice ? <span className="old">{formatVND(p.oldPrice)}</span> : null}</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => add(p.id, 1)} disabled={p.stock === 0}>{p.stock === 0 ? 'Hết hàng' : '＋ Thêm vào giỏ'}</button>
-                  <button className="btn btn-ghost btn-sm" onClick={() => { setDetail(p); setDetailQty(1); }}>Xem</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => { setDetail(p); setDetailQty(1); setDetailImg(0); }}>Xem</button>
                 </div>
               </div>
             </article>
@@ -120,7 +122,12 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         <div className="modal" role="dialog" aria-label={detail.name}><div className="overlay" onClick={() => setDetail(null)} />
           <div className="modal-card">
             <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setDetail(null)}>✕ Đóng</button>
-            <div style={{ fontSize: 90, textAlign: 'center' }}>{detail.emoji}</div>
+            {(() => { const dImgs = (detail.images?.length ? detail.images : detail.image ? [detail.image] : []); return dImgs.length ? (<div>
+              <img src={optimizeUrl(dImgs[Math.min(detailImg, dImgs.length - 1)], 800)} alt={detail.name} style={{ width: '100%', borderRadius: 16, display: 'block' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+              {dImgs.length > 1 && <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>{dImgs.map((u, i) => (
+                <img key={i} src={optimizeUrl(u, 200)} alt={`${detail.name} ${i + 1}`} onClick={() => setDetailImg(i)} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10, cursor: 'pointer', border: i === detailImg ? '2px solid var(--terra)' : '2px solid transparent', opacity: i === detailImg ? 1 : 0.7 }} />
+              ))}</div>}
+            </div>) : (<div style={{ fontSize: 90, textAlign: 'center' }}>{detail.emoji}</div>); })()}
             <h2 className="serif" style={{ margin: '6px 0' }}>{detail.name}</h2>
             <p className="meta">📍 {detail.origin} · Mùa {detail.season} · ⭐ {detail.rating} · Còn {detail.stock} {detail.unit}</p>
             <p>{detail.desc}</p>
