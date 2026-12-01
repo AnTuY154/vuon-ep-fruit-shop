@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getOrders, getProducts, nextOrderId, saveOrders, saveProducts } from '@/lib/db';
-import { appendOrderToSheet } from '@/lib/sheets';
+import { appendOrderToSheet, getSheetOrders } from '@/lib/sheets';
 import type { Order, OrderItem } from '@/lib/types';
 
 export async function GET() {
-  const orders = getOrders().slice().reverse();
+  // Đơn ghi vào Sheet mới là bản bền trên Vercel (file local chỉ là /tmp tạm
+  // nên có thể mất khi đổi instance). Gộp cả 2 nguồn, trùng mã thì lấy bản local.
+  const [local, sheet] = await Promise.all([Promise.resolve(getOrders()), getSheetOrders()]);
+  const seen = new Set(local.map((o) => o.id));
+  const orders = [...local, ...sheet.filter((o) => !seen.has(o.id))]
+    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   return NextResponse.json({ ok: true, orders, total: orders.length });
 }
 
@@ -73,8 +78,15 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const { id, status } = await req.json();
   const orders = getOrders();
-  const o = orders.find((x) => x.id === id);
-  if (!o) return NextResponse.json({ ok: false, error: 'Không tìm thấy đơn.' }, { status: 404 });
+  let o = orders.find((x) => x.id === id);
+  if (!o) {
+    // Đơn chỉ có trên Sheet (chưa có bản local): đưa vào local để giữ trạng thái mới.
+    const sheet = await getSheetOrders();
+    const so = sheet.find((x) => x.id === id);
+    if (!so) return NextResponse.json({ ok: false, error: 'Không tìm thấy đơn.' }, { status: 404 });
+    o = so;
+    orders.push(o);
+  }
   if (status) o.status = status;
   try { saveOrders(orders); } catch (e) { console.warn('[orders] lưu local thất bại:', (e as Error).message); }
   return NextResponse.json({ ok: true, order: o });

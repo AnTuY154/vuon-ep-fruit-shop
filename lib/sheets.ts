@@ -49,6 +49,62 @@ export function sheetStatus() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Đơn hàng từ Sheet — tab DonHang (trang Admin đọc qua /api/orders)   */
+/* Đơn đặt từ shop ghi vào Sheet qua Apps Script webhook; trên Vercel   */
+/* file local chỉ là /tmp tạm nên Admin phải đọc đơn từ Sheet mới thấy. */
+/* ------------------------------------------------------------------ */
+
+/** "02/12/2026" + "15:04:05" -> ISO. Không parse được thì trả null. */
+function parseSheetDateTime(dateStr: string, timeStr: string): string | null {
+  const m = String(dateStr || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const [, d, mo, y] = m;
+  const t = String(timeStr || '00:00:00').trim().split(':');
+  const dt = new Date(Number(y), Number(mo) - 1, Number(d), Number(t[0] || 0), Number(t[1] || 0), Number(t[2] || 0));
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+}
+
+function rowToOrder(row: string[]): Order | null {
+  const [id, date, time, customerName, phone, address, deliveryDate, itemsStr,
+    totalQty, unitPrice, itemTotals, total, paymentMethod, paymentStatus, status, note, source] = row;
+  if (!id || !customerName) return null;
+  const createdAt = parseSheetDateTime(date, time) || new Date().toISOString();
+  return {
+    id: String(id).trim(),
+    createdAt,
+    deliveryDate: String(deliveryDate || '').trim(),
+    customerName: String(customerName).trim(),
+    phone: String(phone || '').trim(),
+    address: String(address || '').trim(),
+    // Cột "Mặt hàng" trong Sheet là chuỗi gộp — hiện nguyên chuỗi làm 1 dòng.
+    items: [{ productId: '', name: String(itemsStr || '').trim(), qty: toNum(totalQty, 0), unit: '', price: toNum(unitPrice, 0), total: toNum(total, 0) }],
+    totalQty: toNum(totalQty, 0),
+    subtotal: toNum(total, 0),
+    shippingFee: 0,
+    total: toNum(total, 0),
+    paymentMethod: (String(paymentMethod || 'COD').trim() as Order['paymentMethod']) || 'COD',
+    paymentStatus: (String(paymentStatus || 'Chưa thanh toán').trim() as Order['paymentStatus']) || 'Chưa thanh toán',
+    status: (String(status || 'Mới').trim() as Order['status']) || 'Mới',
+    note: String(note || '').trim(),
+    source: 'Web',
+  };
+}
+
+/** Đọc đơn từ tab DonHang qua gviz CSV. Trả [] khi chưa cấu hình/lỗi. */
+export async function getSheetOrders(): Promise<Order[]> {
+  const sheetId = process.env.GOOGLE_SHEET_ID;
+  if (!sheetId) return [];
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=DonHang`;
+    const res = await fetch(url, { next: { revalidate: 30 }, headers: { 'User-Agent': BROWSER_UA } });
+    if (!res.ok) return [];
+    return parseCsv(await res.text()).slice(1).map(rowToOrder).filter((o): o is Order => !!o);
+  } catch {
+    return [];
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Mặt hàng từ Sheet — tab SanPham (trang Admin gọi /api/products)    */
 /* ------------------------------------------------------------------ */
 
