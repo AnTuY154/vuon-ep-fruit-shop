@@ -14,6 +14,7 @@ export default function Admin() {
   const [settings, setSettings] = useState<any>(null);
   const [statusFilter, setStatusFilter] = useState('Tất cả');
   const [msg, setMsg] = useState('');
+  const [productSource, setProductSource] = useState('local');
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
 
   useEffect(() => { if (sessionStorage.getItem('ve-admin') === '1') setAuthed(true); }, []);
@@ -25,7 +26,7 @@ export default function Admin() {
       fetch('/api/products').then((r) => r.json()),
       fetch('/api/settings').then((r) => r.json()),
     ]);
-    setOrders(o.orders || []); setProducts(p.products || []); setSettings(s);
+    setOrders(o.orders || []); setProducts(p.products || []); setProductSource(p.source || 'local'); setSettings(s);
   }
   function login(e: React.FormEvent) {
     e.preventDefault();
@@ -103,7 +104,8 @@ export default function Admin() {
         </>}
 
         {tab === 'products' && <>
-          <button className="btn" style={{ marginBottom: 14 }} onClick={() => setEditing({ name: '', price: 0, unit: 'kg', stock: 0, category: 'Trái cây theo mùa', origin: '', season: 'Quanh năm', emoji: '🍎', image: '', desc: '', rating: 5 })}>＋ Thêm mặt hàng mới</button>
+          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? '📋 Danh sách đang lấy từ Google Sheet — tab SanPham.' : '📁 Danh sách đang lấy từ file local.'}</div>
+          {productSource.startsWith('sheet') ? null : <button className="btn" style={{ marginBottom: 14 }} onClick={() => setEditing({ name: '', price: 0, unit: 'kg', stock: 0, category: 'Trái cây theo mùa', origin: '', season: 'Quanh năm', emoji: '🍎', image: '', desc: '', rating: 5 })}>＋ Thêm mặt hàng mới</button>}
           {editing && <form onSubmit={saveProduct} style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 18, marginBottom: 16 }}>
             <h3 className="serif" style={{ marginTop: 0 }}>{editing.id ? 'Sửa mặt hàng' : 'Thêm mặt hàng mới'}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -122,18 +124,18 @@ export default function Admin() {
           </form>}
           <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
             {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}</td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>
-              <td><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Sửa</button> <button className="btn btn-ghost btn-sm" onClick={() => deleteProduct(p.id, p.name)}>Xóa</button></td></tr>)}
+              <td>{productSource.startsWith('sheet') ? <span className="pill">Sửa trong Sheet</span> : <><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Sửa</button> <button className="btn btn-ghost btn-sm" onClick={() => deleteProduct(p.id, p.name)}>Xóa</button></>}</td></tr>)}
           </tbody></table></div>
         </>}
 
         {tab === 'settings' && <div style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 20 }}>
-          <h3 className="serif">⚙️ Cài đặt Google Sheet — làm sau</h3>
-          <p><b>Trạng thái hiện tại:</b> {settings?.sheet?.label}</p>
-          <p>API đặt hàng (<code>/api/orders</code>) hiện <b>mặc định trả thành công</b> và lưu đơn vào <code>data/orders.json</code> để admin xem được ngay. Khi Anh sẵn sàng nối Sheet thật, làm theo <b>CHECKLIST.html bước 3</b>:</p>
-          <ol><li>Tạo Google Sheet với đúng 17 cột (xem bảng dưới) — tab tên <code>{settings?.sheetTab || 'DonHang'}</code>.</li><li>Tạo Apps Script Web App (dán code mẫu trong CHECKLIST) → lấy URL → điền vào <code>.env.local</code> dòng <code>GOOGLE_SHEET_WEBHOOK_URL</code> → restart server.</li><li>Đặt thử 1 đơn, mở Sheet kiểm tra dòng mới có đủ: mã đơn, ngày nhận, tên, SĐT, mặt hàng, tổng tiền, ghi chú.</li></ol>
-          <h4>Cột trong Sheet (đúng thứ tự)</h4>
+          <h3 className="serif">⚙️ Google Sheet</h3>
+          <p><b>Đơn hàng:</b> {settings?.sheet?.label}</p>
+          <p><b>Mặt hàng:</b> {settings?.products?.label}</p>
+          <h4>Tab SanPham — danh sách mặt hàng</h4>
+          <p>{settings?.sanPhamColumns?.map((c: string, i: number) => <span key={c} className="pill" style={{ margin: '2px' }}>{i + 1}. {c}</span>)}</p>
+          <h4>Tab DonHang — đơn hàng</h4>
           <p>{settings?.columns?.map((c: string, i: number) => <span key={c} className="pill" style={{ margin: '2px' }}>{i + 1}. {c}</span>)}</p>
-          <p className="meta">Lưu ý: phần cài đặt này Anh sẽ tự tạo sau — hiện chưa có form nhập key trong admin để tránh lộ key. Điền key vào <code>.env.local</code> trên máy chủ, không dán key lên chat hay lên GitHub.</p>
         </div>}
       </main>
     </div>

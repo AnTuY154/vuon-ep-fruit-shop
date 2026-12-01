@@ -4,8 +4,7 @@ import type { Order } from './types';
  * Ghi đơn vào Google Sheet.
  * HIỆN TẠI (theo yêu cầu của Anh): mặc định THÀNH CÔNG (mock).
  * - Đơn luôn được lưu local vào data/orders.json (để /admin xem được ngay).
- * - Nếu Anh đã điền GOOGLE_SHEET_WEBHOOK_URL (Apps Script Web App, xem CHECKLIST.html
- *   bước 3) thì hàm này POST đơn sang đó để ghi vào Sheet thật.
+ * - Nếu Anh đã điền GOOGLE_SHEET_WEBHOOK_URL (Apps Script Web App, thì hàm này POST đơn sang đó để ghi vào Sheet thật.
  * - Nếu Anh điền GOOGLE_SHEET_ID + Service Account (cách nâng cao) thì dùng Sheets API.
  * Anh sẽ tạo phần Cài đặt sau — lúc đó chỉ cần sửa file này + /admin, không đổi API.
  */
@@ -34,12 +33,12 @@ export async function appendOrderToSheet(order: Order): Promise<SheetResult> {
   if (process.env.GOOGLE_SHEET_ID && process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL) {
     // TODO (setting sau): gọi Sheets API values.append với Service Account.
     // Giữ mock-success để không chặn đơn hàng khi chưa cấu hình xong.
-    return { mode: 'sheets-api', status: 'success', message: 'Đã cấu hình Sheet ID — đang dùng chế độ chờ Sheets API (xem CHECKLIST bước 3b). Đơn đã lưu local.' };
+    return { mode: 'sheets-api', status: 'success', message: 'Đã cấu hình Sheet ID — đang dùng chế độ chờ Sheets API. Đơn đã lưu local.' };
   }
   return {
     mode: 'mock',
     status: 'success',
-    message: 'Chưa cấu hình Google Sheet thật — đơn đã lưu local và sẽ ghi vào Sheet khi Anh điền Cài đặt (xem CHECKLIST.html bước 3).',
+    message: 'Chưa cấu hình Google Sheet thật — đơn đã lưu local và sẽ ghi vào Sheet khi Anh điền Cài đặt.',
   };
 }
 
@@ -47,4 +46,96 @@ export function sheetStatus() {
   if (process.env.GOOGLE_SHEET_WEBHOOK_URL) return { configured: true, mode: 'webhook', label: 'Đã nối Google Sheet thật (Apps Script Webhook)' };
   if (process.env.GOOGLE_SHEET_ID) return { configured: true, mode: 'sheets-api', label: 'Đã nhập Sheet ID — chờ hoàn thiện Sheets API' };
   return { configured: false, mode: 'mock', label: 'Chưa cấu hình — đang ở chế độ tạm (mock thành công), đơn lưu local' };
+}
+
+/* ------------------------------------------------------------------ */
+/* Mặt hàng từ Sheet — tab SanPham (trang Admin gọi /api/products)    */
+/* ------------------------------------------------------------------ */
+
+import type { Product } from './types';
+
+/** Thứ tự cột trong tab SanPham — 1 dòng = 1 mặt hàng. */
+export const SANPHAM_COLUMNS = [
+  'ID', 'Tên', 'Giá (VND)', 'Đơn vị', 'Giá cũ (VND)', 'Tồn kho', 'Danh mục',
+  'Xuất xứ', 'Mùa', 'Nhãn', 'Emoji', 'Ảnh (URL)', 'Mô tả', 'Đánh giá',
+];
+
+function rowToProduct(row: (string | number | null)[]): Product | null {
+  const [id, name, price, unit, oldPrice, stock, category, origin, season, tag, emoji, image, desc, rating] = row;
+  if (!name || !price) return null;
+  const slug = String(id || name).trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return {
+    id: slug || `sp-${Date.now().toString(36)}`,
+    name: String(name).trim(),
+    price: Number(price) || 0,
+    unit: String(unit || 'kg').trim(),
+    oldPrice: oldPrice ? Number(oldPrice) : undefined,
+    stock: Number(stock ?? 0),
+    category: String(category || 'Trái cây theo mùa').trim(),
+    origin: String(origin || '').trim(),
+    season: String(season || 'Quanh năm').trim(),
+    tag: tag ? String(tag).trim() : undefined,
+    emoji: String(emoji || '🍎').trim(),
+    image: String(image || '').trim(),
+    desc: String(desc || '').trim(),
+    rating: Number(rating ?? 5),
+  };
+}
+
+/** Đọc tab SanPham qua gviz (chỉ cần Sheet chia sẻ "Bất kỳ ai có link đều xem được"). */
+async function fetchViaGviz(sheetId: string): Promise<Product[] | null> {
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/json?tqx=out:json&sheet=SanPham`;
+  const res = await fetch(url, { next: { revalidate: 60 } });
+  if (!res.ok) return null;
+  const text = await res.text();
+  const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+  const rows: any[][] = (json.table?.rows || []).map((r: any) =>
+    (r.c || []).map((c: any) => (c == null ? null : c.v)));
+  return rows.map(rowToProduct).filter((p): p is Product => !!p);
+}
+
+/** Đọc tab SanPham qua Apps Script Web App (GET ?action=products). */
+async function fetchViaWebhook(webhook: string): Promise<Product[] | null> {
+  const sep = webhook.includes('?') ? '&' : '?';
+  const res = await fetch(`${webhook}${sep}action=products`, { next: { revalidate: 60 } });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const rows: any[] = Array.isArray(data) ? data : data.products || [];
+  if (!rows.length) return null;
+  // Apps Script có thể trả mảng object (theo tên cột) hoặc mảng row (theo thứ tự cột).
+  if (typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
+    return rows.map((o: any) => rowToProduct([
+      o['ID'], o['Tên'], o['Giá (VND)'], o['Đơn vị'], o['Giá cũ (VND)'], o['Tồn kho'],
+      o['Danh mục'], o['Xuất xứ'], o['Mùa'], o['Nhãn'], o['Emoji'], o['Ảnh (URL)'], o['Mô tả'], o['Đánh giá'],
+    ])).filter((p): p is Product => !!p);
+  }
+  return rows.map(rowToProduct).filter((p): p is Product => !!p);
+}
+
+let cache: { at: number; products: Product[] } | null = null;
+
+/**
+ * Lấy mặt hàng từ tab SanPham. Trả null khi chưa cấu hình hoặc Sheet lỗi —
+ * lúc đó /api/products tự fallback về data/products.json local.
+ * Ưu tiên: GOOGLE_SHEET_ID (gviz, không cần Apps Script) → Webhook Apps Script.
+ */
+export async function getSheetProducts(): Promise<Product[] | null> {
+  if (cache && Date.now() - cache.at < 60_000) return cache.products;
+  try {
+    let products: Product[] | null = null;
+    if (process.env.GOOGLE_SHEET_ID) products = await fetchViaGviz(process.env.GOOGLE_SHEET_ID);
+    if (!products?.length && process.env.GOOGLE_SHEET_WEBHOOK_URL) products = await fetchViaWebhook(process.env.GOOGLE_SHEET_WEBHOOK_URL);
+    if (products?.length) cache = { at: Date.now(), products };
+    return products?.length ? products : null;
+  } catch {
+    return null;
+  }
+}
+
+export function productSource() {
+  if (process.env.GOOGLE_SHEET_ID || process.env.GOOGLE_SHEET_WEBHOOK_URL) {
+    return { mode: 'sheet' as const, tab: 'SanPham', label: 'Đang lấy mặt hàng từ Google Sheet — tab SanPham' };
+  }
+  return { mode: 'local' as const, tab: null, label: 'Chưa cấu hình Sheet — đang lấy mặt hàng từ data/products.json local' };
 }

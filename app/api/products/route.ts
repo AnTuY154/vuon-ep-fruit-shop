@@ -1,9 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getProducts, saveProducts } from '@/lib/db';
+import { getSheetProducts, productSource } from '@/lib/sheets';
 import type { Product } from '@/lib/types';
 
 export async function GET() {
-  return NextResponse.json({ ok: true, products: getProducts() });
+  // Ưu tiên lấy mặt hàng từ Google Sheet tab SanPham (Admin yêu cầu).
+  // Chưa cấu hình Sheet hoặc Sheet lỗi → fallback về data/products.json local.
+  const sheetProducts = await getSheetProducts();
+  if (sheetProducts) {
+    return NextResponse.json({ ok: true, products: sheetProducts, source: 'sheet:SanPham' });
+  }
+  return NextResponse.json({ ok: true, products: getProducts(), source: 'local', productSource: productSource() });
 }
 
 export async function POST(req: Request) {

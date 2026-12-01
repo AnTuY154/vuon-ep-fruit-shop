@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 <div class="card"><h2>✅ Bước 0 — Những việc đã làm sẵn cho Anh</h2>
 <label><input type="checkbox" checked disabled><span><b>Website bán hoa quả</b> (<code>/</code>): 12 mặt hàng mẫu, tìm kiếm, lọc danh mục, xem chi tiết, giỏ hàng, thanh toán COD / Chuyển khoản / SePay QR, giao diện kiểu Pinterest (nền kem, xanh lá, cam đất).</span></label>
 <label><input type="checkbox" checked disabled><span><b>Website Admin</b> (<code>/admin</code>): xem đơn, đổi trạng thái đơn, thêm/sửa/xóa mặt hàng, xem trạng thái Sheet. Mật khẩu mặc định <code>vuonep123</code>.</span></label>
-<label><input type="checkbox" checked disabled><span><b>API đơn hàng</b> (<code>POST /api/orders</code>): kiểm tra tên, SĐT, địa chỉ, ngày giao, tồn kho → lưu đơn → <b>mặc định trả thành công</b> (mock) để Anh test ngay, sẽ nối Sheet thật ở bước 3.</span></label>
+<label><input type="checkbox" checked disabled><span><b>API đơn hàng</b> (<code>POST /api/orders</code>): kiểm tra tên, SĐT, địa chỉ, ngày giao, tồn kho → lưu đơn → <b>mặc định trả thành công</b> (mock) để Anh test ngay.</span></label>
 </div>
 
 <div class="card"><h2>1️⃣ GitHub — nhận repo</h2>
@@ -33,58 +33,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 <label><input type="checkbox"><span>Đổi mật khẩu admin: copy <code>.env.example</code> thành <code>.env.local</code>, sửa dòng <code>ADMIN_PASSWORD=...</code>. <b>Không</b> commit file <code>.env.local</code> lên GitHub.</span></label>
 </div>
 
-<div class="card"><h2>2️⃣ Google Sheet — làm “database” đơn hàng (15 phút)</h2>
-<p>Sheet là sổ bán hàng: <b>1 dòng = 1 đơn</b>. Tạo Sheet mới tên <b>Vườn Ép — Đơn hàng</b>, tạo tab (sheet con) tên <code>DonHang</code>, dán đúng 17 cột sau vào <b>hàng 1</b>, đúng thứ tự:</p>
-<table><tr><th>#</th><th>Tên cột</th><th>Nội dung / Ví dụ</th><th>Bắt buộc?</th></tr>
-<tr><td>1</td><td>Mã đơn</td><td>VE-20261201-0001 (tự sinh)</td><td>✅</td></tr>
-<tr><td>2</td><td>Ngày nhận đơn</td><td>01/12/2026</td><td>✅</td></tr>
-<tr><td>3</td><td>Giờ nhận</td><td>14:32</td><td>✅</td></tr>
-<tr><td>4</td><td>Tên khách</td><td>Nguyễn Văn Anh</td><td>✅</td></tr>
-<tr><td>5</td><td>SĐT</td><td>0912345678</td><td>✅</td></tr>
-<tr><td>6</td><td>Địa chỉ giao</td><td>Số 12, đường…, Hà Đông</td><td>✅</td></tr>
-<tr><td>7</td><td>Ngày giao mong muốn</td><td>02/12/2026</td><td>✅</td></tr>
-<tr><td>8</td><td>Mặt hàng (tên + SL)</td><td>Xoài cát ×2kg; Cam sành ×1kg</td><td>✅</td></tr>
-<tr><td>9</td><td>Tổng số lượng</td><td>3</td><td>✅</td></tr>
-<tr><td>10</td><td>Đơn giá</td><td>85000; 35000</td><td>✅</td></tr>
-<tr><td>11</td><td>Thành tiền từng món</td><td>170000; 35000</td><td>✅</td></tr>
-<tr><td>12</td><td>Tổng tiền</td><td>225000 (đã gồm ship 20000)</td><td>✅</td></tr>
-<tr><td>13</td><td>Phương thức TT</td><td>COD / Chuyển khoản / SePay QR</td><td>✅</td></tr>
-<tr><td>14</td><td>Trạng thái TT</td><td>Chưa thanh toán / Đã thanh toán</td><td>✅</td></tr>
-<tr><td>15</td><td>Trạng thái đơn</td><td>Mới / Đang chuẩn bị / Đang giao / Hoàn thành / Đã hủy</td><td>✅</td></tr>
-<tr><td>16</td><td>Ghi chú</td><td>Giao buổi chiều, gọi trước 30 phút</td><td>—</td></tr>
-<tr><td>17</td><td>Nguồn</td><td>Web / Admin</td><td>✅</td></tr></table>
-<p><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('cols').innerText);this.innerText='✅ Đã copy!'">📋 Copy 17 tên cột</button></p>
-<p id="cols" style="display:none">Mã đơn	Ngày nhận đơn	Giờ nhận	Tên khách	SĐT	Địa chỉ giao	Ngày giao mong muốn	Mặt hàng (tên + SL)	Tổng số lượng	Đơn giá	Thành tiền từng món	Tổng tiền	Phương thức TT	Trạng thái TT	Trạng thái đơn	Ghi chú	Nguồn</p>
-<label><input type="checkbox"><span>Đã tạo Sheet + tab <code>DonHang</code> + dán đủ 17 cột đúng thứ tự.</span></label>
-<label><input type="checkbox"><span>Định dạng cột SĐT dạng <b>Text</b> (không để Sheet tự đổi 0912… thành số mất số 0). Cột Tổng tiền định dạng tiền VND.</span></label>
-</div>
-
-<div class="card"><h2>3️⃣ Nối Sheet thật — làm sau cũng được (API đang mock thành công)</h2>
-<p>Hiện API vẫn trả thành công và lưu đơn vào <code>data/orders.json</code> để Anh test ngay. Khi sẵn sàng, làm cách A (dễ nhất):</p>
-<label><input type="checkbox"><span>Trong Sheet vừa tạo: <b>Tiện ích mở rộng → Apps Script</b>, dán code dưới, bấm <b>Triển khai → Ứng dụng web</b>, chọn <i>Thực thi với tư cách: Tôi</i>, <i>Người có quyền truy cập: Bất kỳ ai</i>, rồi copy URL Web App.</span></label>
-<pre>function doPost(e){
-  var order = JSON.parse(e.postData.contents).order;
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DonHang');
-  var d = new Date(order.createdAt);
-  var items = order.items.map(function(i){return i.name+' ×'+i.qty+i.unit}).join('; ');
-  var prices = order.items.map(function(i){return i.price}).join('; ');
-  var totals = order.items.map(function(i){return i.total}).join('; ');
-  sh.appendRow([order.id, d.toLocaleDateString('vi-VN'), d.toLocaleTimeString('vi-VN'),
-    order.customerName, order.phone, order.address, order.deliveryDate, items,
-    order.totalQty, prices, totals, order.total, order.paymentMethod,
-    order.paymentStatus, order.status, order.note, order.source]);
-  return ContentService.createTextOutput(JSON.stringify({ok:true}));
-}</pre>
-<label><input type="checkbox"><span>Dán URL Web App vào <code>.env.local</code>: <code>GOOGLE_SHEET_WEBHOOK_URL=https://script.google.com/macros/s/…/exec</code> rồi restart server (<code>npm run dev</code> lại).</span></label>
-<label><input type="checkbox"><span>Đặt thử 1 đơn, mở Sheet kiểm tra: dòng mới có đủ mã đơn, ngày nhận, tên, SĐT, mặt hàng, tổng tiền, ghi chú.</span></label>
-<div class="note">Cách B (nâng cao): dùng Service Account + Sheets API — điền <code>GOOGLE_SHEET_ID</code>, <code>GOOGLE_SERVICE_ACCOUNT_EMAIL</code>, <code>GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY</code> trong <code>.env.example</code>. Chỉ làm khi Anh cần, không bắt buộc.</div>
-</div>
-
 <div class="card"><h2>4️⃣ Deploy lên mạng (Vercel — miễn phí)</h2>
 <label><input type="checkbox"><span>Vào <code>vercel.com</code> → Add New Project → Import repo <code>vuon-ep-fruit-shop</code> → Deploy.</span></label>
-<label><input type="checkbox"><span>Trong Vercel: Settings → Environment Variables → thêm <code>ADMIN_PASSWORD</code> và (sau bước 3) <code>GOOGLE_SHEET_WEBHOOK_URL</code> → Redeploy.</span></label>
+<label><input type="checkbox"><span>Trong Vercel: Settings → Environment Variables → thêm <code>ADMIN_PASSWORD</code> và <code>GOOGLE_SHEET_WEBHOOK_URL</code> (nếu chưa có) → Redeploy.</span></label>
 <label><input type="checkbox"><span>Mở link Vercel trên điện thoại, test lại 1 đơn thật.</span></label>
-<div class="warn"><b>Lưu ý:</b> bản deploy Vercel dùng file JSON local nên đơn sẽ lưu theo từng lần deploy — Sheet mới là sổ chính thức. Vì vậy nên nối Sheet thật (bước 3) trước khi bán thật.</div>
+<div class="warn"><b>Lưu ý:</b> bản deploy Vercel dùng file JSON local nên đơn sẽ lưu theo từng lần deploy — Sheet mới là sổ chính thức. Sheet là sổ chính thức, đơn trên web chỉ là bản lưu tạm.</div>
 </div>
 
 <div class="card"><h2>5️⃣ Test trước khi bán thật</h2>
