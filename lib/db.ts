@@ -3,16 +3,30 @@ import path from 'path';
 import type { Order, Product } from './types';
 
 const dataDir = path.join(process.cwd(), 'data');
+// Vercel Serverless chỉ cho ghi vào /tmp — thư mục data/ của repo là read-only
+// nên ghi file thất bại sẽ làm sập API (lỗi đặt hàng trên bản Vercel).
+// Ghi thử data/ trước, thất bại thì ghi /tmp, vẫn thất bại thì bỏ qua (đơn đã
+// ghi vào Google Sheet qua webhook nên không mất đơn).
+const tmpDir = path.join('/tmp', 'vuon-ep-data');
 function readJson<T>(file: string, fallback: T): T {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8')) as T;
-  } catch {
-    return fallback;
+  for (const dir of [dataDir, tmpDir]) {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as T;
+    } catch { /* thử chỗ khác */ }
   }
+  return fallback;
 }
 function writeJson(file: string, data: unknown) {
-  fs.mkdirSync(dataDir, { recursive: true });
-  fs.writeFileSync(path.join(dataDir, file), JSON.stringify(data, null, 2), 'utf8');
+  const text = JSON.stringify(data, null, 2);
+  for (const dir of [dataDir, tmpDir]) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, file), text, 'utf8');
+      return;
+    } catch (e) {
+      console.warn(`[db] không ghi được ${path.join(dir, file)}:`, (e as Error).message);
+    }
+  }
 }
 
 export function getProducts(): Product[] {

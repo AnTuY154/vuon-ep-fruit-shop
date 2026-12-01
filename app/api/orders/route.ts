@@ -51,14 +51,19 @@ export async function POST(req: Request) {
     source: 'Web',
   };
 
-  // 1) Lưu local (luôn thành công) + trừ tồn kho
+  // 1) Lưu local + trừ tồn kho (trên Vercel ghi file có thể thất bại — đã xử lý
+  //    trong lib/db.ts: ghi /tmp, không được thì bỏ qua; đơn vẫn ghi vào Sheet ở bước 2)
   const orders = getOrders();
   orders.push(order);
-  saveOrders(orders);
-  saveProducts(products.map((p) => {
-    const sold = orderItems.find((x) => x.productId === p.id);
-    return sold ? { ...p, stock: Math.max(0, p.stock - sold.qty) } : p;
-  }));
+  try {
+    saveOrders(orders);
+    saveProducts(products.map((p) => {
+      const sold = orderItems.find((x) => x.productId === p.id);
+      return sold ? { ...p, stock: Math.max(0, p.stock - sold.qty) } : p;
+    }));
+  } catch (e) {
+    console.warn('[orders] lưu local thất bại, đơn vẫn ghi vào Sheet:', (e as Error).message);
+  }
 
   // 2) Ghi vào Google Sheet — hiện mặc định thành công (mock), xem lib/sheets.ts
   const sheet = await appendOrderToSheet(order);
@@ -71,6 +76,6 @@ export async function PATCH(req: Request) {
   const o = orders.find((x) => x.id === id);
   if (!o) return NextResponse.json({ ok: false, error: 'Không tìm thấy đơn.' }, { status: 404 });
   if (status) o.status = status;
-  saveOrders(orders);
+  try { saveOrders(orders); } catch (e) { console.warn('[orders] lưu local thất bại:', (e as Error).message); }
   return NextResponse.json({ ok: true, order: o });
 }
