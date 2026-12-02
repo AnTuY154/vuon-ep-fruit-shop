@@ -8,7 +8,7 @@ const FREE_SHIP = 300000;
 const SHIP = 20000;
 
 // Ảnh hero phong cách B: mâm táo đỏ Đà Lạt trên khay đồng (ảnh thật, Wikimedia Commons — "Mâm ngũ quả (táo đỏ Đà Lạt), Tết 2022").
-const HERO_IMG = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/M%C3%A2m_ng%C5%A9_qu%E1%BA%A3_%28t%C3%A1o_%C4%91%E1%BB%8F_%C4%90%C3%A0_L%E1%BA%A1t%29%2C_T%E1%BA%BFt_2022_%283%29.jpg/1280px-M%C3%A2m_ng%C5%A9_qu%E1%BA%A3_%28t%C3%A1o_%C4%91%E1%BB%8F_%C4%90%C3%A0_L%E1%BA%A1t%29%2C_T%E1%BA%BFt_2022_%283%29.jpg';
+const HERO_IMG = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/M%C3%A2m_ng%C5%A9_qu%E1%BA%A3_%28t%C3%A1o_%C4%91%E1%BB%8F_%C4%90%C3%A0_L%E1%BA%A1t%29%2C_T%E1%BA%BFt_2022_%283%29.jpg/960px-M%C3%A2m_ng%C5%A9_qu%E1%BA%A3_%28t%C3%A1o_%C4%91%E1%BB%8F_%C4%90%C3%A0_L%E1%BA%A1t%29%2C_T%E1%BA%BFt_2022_%283%29.jpg';
 
 /**
  * Shop Góc Quả — phong cách 23 "Sang trọng gần gũi".
@@ -17,6 +17,8 @@ const HERO_IMG = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/M%C3%
  *   không banner chào hỏi, không icon trang trí — sự quen thuộc đến từ sự nhất quán và ấm áp,
  *   không phải từ lời chào (hiệu ứng mere exposure: càng quen càng tin).
  * - Card chỉ hiện ảnh, không icon/emoji. Mua theo quả khi món đó có giá/quả.
+ * - Nút "Thêm vào giỏ" mở modal chi tiết để khách chọn đơn vị + số lượng rồi mới thêm
+ *   (không thêm thẳng 1 đơn vị nữa); đơn vị khách chọn trước trên card được giữ sang modal.
  */
 
 // Giỏ: key "id::unit" — 1 món có thể mua cả theo kg lẫn theo quả.
@@ -94,7 +96,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   function setQty(key: string, qty: number) {
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
   }
-  function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailUnit(p.unit); }
+  function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailUnit(chosenUnit(p)); }
   async function submitOrder(e: React.FormEvent) {
     e.preventDefault(); setError(''); setSubmitting(true);
     try {
@@ -129,7 +131,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         </section>
         <section className="intro">
           <h1 className="serif">Trái cây tươi theo mùa</h1>
-          <p>Ba mươi năm gắn bó với trái cây, chúng tôi hiểu rằng một mâm quả không chỉ là trái cây — đó là tấm lòng dâng lên trong những dịp quan trọng nhất. Mỗi quả ở Góc Quả đều được chọn kỹ bằng kinh nghiệm, để mâm cúng, giỏ quà hay mâm lễ đến tay bạn đều tươi ngon và trang trọng như ý.</p>
+          <p>Ba mươi năm gắn bó với trái cây — mỗi quả ở Góc Quả đều được chọn kỹ bằng kinh nghiệm, để mâm cúng, giỏ quà hay mâm lễ đến tay bạn đều tươi ngon và trang trọng như ý.</p>
           <p className="meta">Giao tận nơi theo ngày bạn chọn · Giá rõ ràng theo cân hoặc theo quả.</p>
         </section>
 
@@ -161,10 +163,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                     <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: 'quả' }))}>quả</button>
                   </div>
                 )}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => add(p.id, sel, 1)} disabled={p.stock === 0}>{p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
-                  <button className="btn btn-ghost btn-sm" onClick={() => openDetail(p)}>Xem</button>
-                </div>
+                <button className="btn btn-sm" style={{ width: '100%' }} onClick={() => openDetail(p)} disabled={p.stock === 0}>{p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
               </div>
             </article>
             );
