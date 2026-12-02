@@ -70,6 +70,9 @@ function rowToOrder(row: string[]): Order | null {
     totalQty, unitPrice, itemTotals, total, paymentMethod, paymentStatus, status, note, source] = row;
   if (!id || !customerName) return null;
   const createdAt = parseSheetDateTime(date, time) || new Date().toISOString();
+  // "Thành tiền từng món" = tiền hàng, "Tổng tiền" = tiền hàng + ship.
+  const itemsTotal = toNum(itemTotals, 0);
+  const grandTotal = toNum(total, 0);
   return {
     id: String(id).trim(),
     createdAt,
@@ -78,11 +81,11 @@ function rowToOrder(row: string[]): Order | null {
     phone: String(phone || '').trim(),
     address: String(address || '').trim(),
     // Cột "Mặt hàng" trong Sheet là chuỗi gộp — hiện nguyên chuỗi làm 1 dòng.
-    items: [{ productId: '', name: String(itemsStr || '').trim(), qty: toNum(totalQty, 0), unit: '', price: toNum(unitPrice, 0), total: toNum(total, 0) }],
+    items: [{ productId: '', name: String(itemsStr || '').trim(), qty: toNum(totalQty, 0), unit: '', price: toNum(unitPrice, 0), total: itemsTotal }],
     totalQty: toNum(totalQty, 0),
-    subtotal: toNum(total, 0),
-    shippingFee: 0,
-    total: toNum(total, 0),
+    subtotal: itemsTotal,
+    shippingFee: Math.max(0, grandTotal - itemsTotal),
+    total: grandTotal,
     paymentMethod: (String(paymentMethod || 'COD').trim() as Order['paymentMethod']) || 'COD',
     paymentStatus: (String(paymentStatus || 'Chưa thanh toán').trim() as Order['paymentStatus']) || 'Chưa thanh toán',
     status: (String(status || 'Mới').trim() as Order['status']) || 'Mới',

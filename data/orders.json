@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "id": "VE-TEST-PARSE",
+    "createdAt": "2026-12-01T10:20:00.000Z",
+    "deliveryDate": "2026-12-02",
+    "customerName": "TEST Parse",
+    "phone": "0900000001",
+    "address": "Test, Hà Nội",
+    "items": [
+      {
+        "productId": "",
+        "name": "Xoài cát Hòa Lộc ×1kg",
+        "qty": 1,
+        "unit": "",
+        "price": 85000,
+        "total": 105000
+      }
+    ],
+    "totalQty": 1,
+    "subtotal": 105000,
+    "shippingFee": 0,
+    "total": 105000,
+    "paymentMethod": "COD",
+    "paymentStatus": "Chưa thanh toán",
+    "status": "Đang giao",
+    "note": "Đơn test parse - xóa giúp",
+    "source": "Web"
+  }
+]
