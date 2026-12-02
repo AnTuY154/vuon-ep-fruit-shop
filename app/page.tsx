@@ -19,7 +19,7 @@ export default async function Page() {
       {
         '@type': 'GroceryStore',
         name: 'Góc Quả',
-        description: 'Shop trái cây tươi theo mùa — chọn kỹ từng quả, giao trong ngày.',
+        description: 'Shop trái cây tươi theo mùa với 30 năm kinh nghiệm — mâm cúng, giỏ quà cho những dịp quan trọng. Chọn kỹ từng quả, giao trong ngày.',
         url: SITE_URL,
       },
       {

@@ -7,6 +7,9 @@ import { optimizeUrl } from '@/lib/cloudinary';
 const FREE_SHIP = 300000;
 const SHIP = 20000;
 
+// Ảnh hero phong cách B: mâm táo đỏ Đà Lạt trên khay đồng (ảnh thật, Wikimedia Commons — "Mâm ngũ quả (táo đỏ Đà Lạt), Tết 2022").
+const HERO_IMG = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/M%C3%A2m_ng%C5%A9_qu%E1%BA%A3_%28t%C3%A1o_%C4%91%E1%BB%8F_%C4%90%C3%A0_L%E1%BA%A1t%29%2C_T%E1%BA%BFt_2022_%283%29.jpg/1280px-M%C3%A2m_ng%C5%A9_qu%E1%BA%A3_%28t%C3%A1o_%C4%91%E1%BB%8F_%C4%90%C3%A0_L%E1%BA%A1t%29%2C_T%E1%BA%BFt_2022_%283%29.jpg';
+
 /**
  * Shop Góc Quả — phong cách 23 "Sang trọng gần gũi".
  * - Sang trọng: nền be ấm, thẻ kem, viền vàng mảnh, chữ serif, khoảng trắng rộng, tiết chế.
@@ -114,11 +117,20 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         <a className="btn btn-ghost btn-sm" href="/admin">Quản lý (Admin)</a>
         <button className="btn cart-btn" onClick={() => setCartOpen(true)}>Giỏ hàng <span className="cart-count">{cartCount}</span></button>
       </div></header>
+      <div className="rule-double" aria-hidden="true" />
 
       <main className="container">
+        <section className="hero" aria-label="Mâm lễ cúng tổ tiên">
+          <img src={optimizeUrl(HERO_IMG, 1200)} alt="Táo đỏ Đà Lạt trên khay đồng" />
+          <div className="hero-cap">
+            <p className="hero-title serif">Mâm lễ cúng tổ tiên</p>
+            <p>Mâm ngũ quả truyền thống · Đặt theo yêu cầu</p>
+          </div>
+        </section>
         <section className="intro">
           <h1 className="serif">Trái cây tươi theo mùa</h1>
-          <p>Chọn kỹ từng quả — ngon là trên hết.</p>
+          <p>Ba mươi năm gắn bó với trái cây, chúng tôi hiểu rằng một mâm quả không chỉ là trái cây — đó là tấm lòng dâng lên trong những dịp quan trọng nhất. Mỗi quả ở Góc Quả đều được chọn kỹ bằng kinh nghiệm, để mâm cúng, giỏ quà hay mâm lễ đến tay bạn đều tươi ngon và trang trọng như ý.</p>
+          <p className="meta">Giao tận nơi theo ngày bạn chọn · Giá rõ ràng theo cân hoặc theo quả.</p>
         </section>
 
         <div className="chips"><label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>Danh mục:
@@ -128,7 +140,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           </select></label>
           <span className="meta" style={{ alignSelf: 'center' }}>{filtered.length} mặt hàng</span></div>
         {loading ? <p>Đang tải trái cây…</p> : filtered.length === 0 ? <p>Không tìm thấy mặt hàng nào khớp. Thử từ khóa khác nhé.</p> : (
-          <div className="grid">{filtered.map((p) => {
+          <div className="grid" id="san-pham">{filtered.map((p) => {
             const sel = chosenUnit(p);
             const img = p.images?.[0] || p.image;
             return (
@@ -158,11 +170,16 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             );
           })}</div>
         )}
+        <section className="mam-box" aria-label="Đặt mâm lễ theo yêu cầu">
+          <h2 className="serif">Đặt mâm lễ theo yêu cầu</h2>
+          <p>Nhận sắp mâm cúng theo truyền thống — chọn quả rồi ghi chú “xếp mâm cúng” khi đặt hàng, shop sẽ sắp mâm và giao cùng đơn của bạn.</p>
+          <a className="btn" href="#san-pham">Chọn quả để sắp mâm</a>
+        </section>
       </main>
 
       <footer className="footer"><div className="container">
         <b className="serif" style={{ fontSize: 22 }}>Góc Quả</b>
-        <p>Trái cây tươi, chọn kỹ từng quả. Đặt hàng online — đơn được lưu vào sổ bán hàng.<br />Chủ shop quản lý mặt hàng tại <a href="/admin">/admin</a>.</p>
+        <p>30 năm kinh nghiệm chọn quả — để mỗi mâm cúng, giỏ quà đến tay bạn đều tươi ngon, trang trọng và xứng đáng với dịp quan trọng.<br />Đặt hàng online — đơn được lưu vào sổ bán hàng. Chủ shop quản lý mặt hàng tại <a href="/admin">/admin</a>.</p>
       </div></footer>
 
       {detail && (

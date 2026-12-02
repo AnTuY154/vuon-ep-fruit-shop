@@ -2,7 +2,9 @@
    Sang trọng (warm quiet luxury): nền be ấm, thẻ kem, 1 điểm nhấn vàng dùng tiết chế,
    chữ serif cho tiêu đề, khoảng trắng rộng, đường kẻ mảnh — ảnh thật mang màu sắc.
    Gần gũi/quen thuộc: bố cục quen thuộc (tìm kiếm, danh mục, giỏ hàng), nhất quán mọi lần ghé,
-   không banner chào hỏi — quen thuộc là cảm giác, không phải lời chào. */
+   không banner chào hỏi — quen thuộc là cảm giác, không phải lời chào.
+   Phong cách B "Ấm áp" (mâm cúng trang trọng, chốt 02/12): kẻ đôi vàng, hero mâm lễ,
+   khung đặt mâm — giữ nền be, serif và bố cục quen thuộc của phong cách 23. */
 :root{--canvas:#faf5ec;--card:#fffdf7;--ink:#33302a;--muted:#6f6455;--gold:#a9853e;--gold-dark:#755c26;--gold-soft:#f1e7cf;--gold-line:#e6dbc2;--line:#e9dfc9;--white:#fff;--radius:20px;--shadow:0 10px 30px rgba(90,70,30,.08)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-body),system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
@@ -26,9 +28,21 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn-sm{padding:8px 14px;font-size:14px}
 .cart-btn{position:relative}
 .cart-count{position:absolute;top:-8px;right:-8px;background:var(--gold-dark);color:#fff;min-width:22px;height:22px;border-radius:999px;font-size:12px;display:grid;place-items:center;padding:0 5px}
-.intro{padding:36px 0 6px}
-.intro h1{font-size:clamp(30px,4.5vw,44px);margin:0 0 6px;line-height:1.15;font-weight:600}
-.intro p{color:var(--muted);font-size:16px;margin:0}
+.intro{padding:36px 0 6px;text-align:center}
+.intro h1{font-size:clamp(30px,4.5vw,44px);margin:0 0 10px;line-height:1.15;font-weight:600}
+.intro p{color:var(--muted);font-size:16px;margin:0 auto;max-width:680px}
+.intro p+p{margin-top:10px}
+/* Phong cách B: kẻ đôi vàng, hero mâm lễ, khung đặt mâm */
+.rule-double{border-top:3px double var(--gold)}
+.hero{position:relative;border-radius:18px;overflow:hidden;margin:22px 0 6px}
+.hero img{width:100%;height:300px;object-fit:cover;display:block}
+.hero-cap{position:absolute;left:0;right:0;bottom:0;padding:64px 24px 20px;background:linear-gradient(transparent,rgba(46,36,22,.88));color:#fffdf7}
+.hero-cap .hero-title{font-size:30px;margin:0 0 4px;color:#ecd9a0}
+.hero-cap p{margin:0;color:#f1e7cf}
+.mam-box{border:1px solid var(--gold);outline:1px solid var(--gold);outline-offset:5px;border-radius:8px;background:var(--card);text-align:center;padding:30px 22px;margin:34px 0}
+.mam-box h2{margin:0 0 8px;font-size:26px}
+.mam-box p{margin:0 auto 18px;max-width:560px}
+@media(max-width:640px){.hero img{height:210px}.hero-cap .hero-title{font-size:24px}}
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
 .chip{padding:9px 16px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-weight:600;font-size:14px}
 .chip.active{background:var(--gold-dark);color:#fff;border-color:var(--gold-dark)}

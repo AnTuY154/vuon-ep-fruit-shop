@@ -9,7 +9,7 @@ const body = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', 
 const SITE_URL = 'https://vuon-ep-fruit-shop-git-main-tuan4.vercel.app';
 const SITE_NAME = 'Góc Quả';
 const SITE_DESC =
-  'Góc Quả — shop trái cây tươi theo mùa: xoài cát Hòa Lộc, dưa hấu, cam sành, bưởi da xanh, dâu tây Đà Lạt… Chọn kỹ từng quả, giao trong ngày. Đặt online, đơn lưu vào Google Sheet.';
+  'Góc Quả — 30 năm kinh nghiệm chọn quả cho mâm cúng, giỏ quà, dịp quan trọng: xoài cát Hòa Lộc, bưởi da xanh, dâu tây Đà Lạt… Tươi ngon, trang trọng, giao trong ngày.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -21,6 +21,9 @@ export const metadata: Metadata = {
     'xoài cát Hòa Lộc',
     'bưởi da xanh',
     'dâu tây Đà Lạt',
+    'mâm cúng',
+    'mâm ngũ quả',
+    'mâm lễ cúng tổ tiên',
     'mua trái cây online',
     'giỏ quà trái cây',
     'Góc Quả',
