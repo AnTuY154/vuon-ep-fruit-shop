@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getOrders, getProducts, nextOrderId, saveOrders, saveProducts } from '@/lib/db';
-import { appendOrderToSheet, getSheetOrders, updateSheetOrderStatus } from '@/lib/sheets';
-import type { Order, OrderItem } from '@/lib/types';
+import { appendOrderToSheet, getSheetOrders, getSheetProducts, updateSheetOrderStatus } from '@/lib/sheets';
+import type { Order, OrderItem, Product } from '@/lib/types';
+
+/** Danh mục bán thật: Sheet (tab SanPham) đè local theo id, món chỉ có local vẫn giữ. */
+async function getCatalog(): Promise<Product[]> {
+  const local = getProducts();
+  const sheet = await getSheetProducts();
+  if (!sheet) return local;
+  const ids = new Set(sheet.map((p) => p.id));
+  return [...sheet, ...local.filter((p) => !ids.has(p.id))];
+}
 
 export async function GET() {
   // Đơn ghi vào Sheet mới là bản bền trên Vercel (file local chỉ là /tmp tạm
@@ -17,7 +26,7 @@ export async function POST(req: Request) {
   const body = await req.json();
   const { customerName, phone, address, deliveryDate, items, paymentMethod, note } = body as {
     customerName?: string; phone?: string; address?: string; deliveryDate?: string;
-    items?: { id: string; qty: number }[]; paymentMethod?: string; note?: string;
+    items?: { id: string; qty: number; unit?: string }[]; paymentMethod?: string; note?: string;
   };
 
   // Validate các trường bắt buộc — đúng như cột Sheet yêu cầu.
@@ -27,13 +36,26 @@ export async function POST(req: Request) {
   if (!deliveryDate) return NextResponse.json({ ok: false, error: 'Vui lòng chọn ngày giao hàng.' }, { status: 400 });
   if (!items?.length) return NextResponse.json({ ok: false, error: 'Giỏ hàng đang trống.' }, { status: 400 });
 
-  const products = getProducts();
+  const products = await getCatalog();
   const orderItems: OrderItem[] = [];
   for (const it of items) {
     const p = products.find((x) => x.id === it.id);
     if (!p) return NextResponse.json({ ok: false, error: `Mặt hàng không còn bán: ${it.id}` }, { status: 400 });
-    if (it.qty > p.stock) return NextResponse.json({ ok: false, error: `${p.name} chỉ còn ${p.stock} ${p.unit}.` }, { status: 400 });
-    orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit: p.unit, price: p.price, total: p.price * it.qty });
+    // Đơn vị khách chọn: đơn vị gốc (kg/hộp...) hoặc "quả" khi món đó có giá/quả.
+    // Giá lấy từ dữ liệu của shop (không tin giá client gửi lên).
+    const unit = (it.unit || p.unit).trim();
+    let price: number;
+    if (unit === 'quả') {
+      if (!p.pricePerFruit) return NextResponse.json({ ok: false, error: `${p.name} chưa có giá bán theo quả.` }, { status: 400 });
+      price = p.pricePerFruit;
+      // Tồn kho đang tính theo đơn vị gốc (kg) nên không kiểm/trừ kho cho đơn mua theo quả;
+      // chủ shop đối soát số quả trong Sheet.
+    } else {
+      if (unit !== p.unit) return NextResponse.json({ ok: false, error: `Đơn vị không hợp lệ cho ${p.name}.` }, { status: 400 });
+      if (it.qty > p.stock) return NextResponse.json({ ok: false, error: `${p.name} chỉ còn ${p.stock} ${p.unit}.` }, { status: 400 });
+      price = p.price;
+    }
+    orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit, price, total: price * it.qty });
   }
   const subtotal = orderItems.reduce((s, x) => s + x.total, 0);
   const shippingFee = subtotal >= 300000 ? 0 : 20000;
@@ -62,8 +84,10 @@ export async function POST(req: Request) {
   orders.push(order);
   try {
     saveOrders(orders);
-    saveProducts(products.map((p) => {
-      const sold = orderItems.find((x) => x.productId === p.id);
+    // Chỉ trừ kho cho đơn mua theo đơn vị gốc (kg/hộp...); đơn mua theo quả không trừ kho kg.
+    const local = getProducts();
+    saveProducts(local.map((p) => {
+      const sold = orderItems.find((x) => x.productId === p.id && x.unit === p.unit);
       return sold ? { ...p, stock: Math.max(0, p.stock - sold.qty) } : p;
     }));
   } catch (e) {

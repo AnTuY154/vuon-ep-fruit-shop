@@ -24,6 +24,7 @@ export async function POST(req: Request) {
     name: body.name,
     price: Number(body.price),
     unit: body.unit || 'kg',
+    pricePerFruit: body.pricePerFruit ? Number(body.pricePerFruit) : undefined,
     oldPrice: body.oldPrice ? Number(body.oldPrice) : undefined,
     stock: Number(body.stock ?? 0),
     category: body.category || 'Trái cây theo mùa',

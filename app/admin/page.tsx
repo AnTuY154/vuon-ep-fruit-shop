@@ -130,6 +130,7 @@ export default function Admin() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="field"><label>Tên *</label><input value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required /></div>
               <div className="field"><label>Giá (VND) *</label><input type="number" value={editing.price || ''} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} required /></div>
+              <div className="field"><label>Giá/quả (VND) — để trống nếu không bán theo quả</label><input type="number" value={editing.pricePerFruit ?? ''} onChange={(e) => setEditing({ ...editing, pricePerFruit: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
               <div className="field"><label>Đơn vị</label><input value={editing.unit || ''} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} placeholder="kg / hộp 500g / quả" /></div>
               <div className="field"><label>Tồn kho</label><input type="number" value={editing.stock ?? ''} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} /></div>
               <div className="field"><label>Danh mục</label><select value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
@@ -159,7 +160,7 @@ export default function Admin() {
             <button className="btn">💾 Lưu mặt hàng</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
           </form>}
           <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
-            {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}</td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>
+            {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}{p.pricePerFruit ? <><br /><span className="meta">{formatVND(p.pricePerFruit)} /quả</span></> : null}</td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>
               <td>{productSource.startsWith('sheet') ? <span className="pill">Sửa trong Sheet</span> : <><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Sửa</button> <button className="btn btn-ghost btn-sm" onClick={() => deleteProduct(p.id, p.name)}>Xóa</button></>}</td></tr>)}
           </tbody></table></div>
         </>}

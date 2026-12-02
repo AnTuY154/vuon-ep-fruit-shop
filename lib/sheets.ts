@@ -137,10 +137,11 @@ import type { Product } from './types';
 export const SANPHAM_COLUMNS = [
   'ID', 'Tên', 'Giá (VND)', 'Đơn vị', 'Giá cũ (VND)', 'Tồn kho', 'Danh mục',
   'Xuất xứ', 'Mùa', 'Nhãn', 'Emoji', 'Ảnh 1 (URL)', 'Ảnh 2 (URL)', 'Ảnh 3 (URL)', 'Mô tả', 'Đánh giá',
+  'Giá/quả (VND)',
 ];
 
 function rowToProduct(row: (string | number | null)[]): Product | null {
-  const [id, name, price, unit, oldPrice, stock, category, origin, season, tag, emoji, img1, img2, img3, desc, rating] = row;
+  const [id, name, price, unit, oldPrice, stock, category, origin, season, tag, emoji, img1, img2, img3, desc, rating, pricePerFruit] = row;
   const images = [img1, img2, img3].map((u) => String(u || '').trim()).filter(Boolean);
   const image = images[0] || '';
   if (!name || !price) return null;
@@ -151,6 +152,7 @@ function rowToProduct(row: (string | number | null)[]): Product | null {
     name: String(name).trim(),
     price: toNum(price, 0),
     unit: String(unit || 'kg').trim(),
+    pricePerFruit: toNum(pricePerFruit, 0) > 0 ? toNum(pricePerFruit, 0) : undefined,
     oldPrice: oldPrice ? toNum(oldPrice) : undefined,
     stock: toNum(stock, 0),
     category: String(category || 'Trái cây theo mùa').trim(),
@@ -218,6 +220,7 @@ async function fetchViaWebhook(webhook: string): Promise<Product[] | null> {
     return rows.map((o: any) => rowToProduct([
       o['ID'], o['Tên'], o['Giá (VND)'], o['Đơn vị'], o['Giá cũ (VND)'], o['Tồn kho'],
       o['Danh mục'], o['Xuất xứ'], o['Mùa'], o['Nhãn'], o['Emoji'], o['Ảnh 1 (URL)'], o['Ảnh 2 (URL)'], o['Ảnh 3 (URL)'], o['Mô tả'], o['Đánh giá'],
+      o['Giá/quả (VND)'],
     ])).filter((p): p is Product => !!p);
   }
   return rows.map(rowToProduct).filter((p): p is Product => !!p);

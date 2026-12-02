@@ -4,9 +4,25 @@ import type { Product } from '@/lib/types';
 import { formatVND } from '@/lib/types';
 import { optimizeUrl } from '@/lib/cloudinary';
 
-type Cart = Record<string, number>;
 const FREE_SHIP = 300000;
 const SHIP = 20000;
+
+/**
+ * Shop Vườn Ép — phong cách 23 "Sang trọng gần gũi".
+ * - Sang trọng: nền be ấm, thẻ kem, viền vàng mảnh, chữ serif, khoảng trắng rộng, tiết chế.
+ * - Gần gũi/quen thuộc: bố cục quen thuộc (tìm kiếm, danh mục, giỏ hàng), ảnh thật làm chủ đạo,
+ *   không banner chào hỏi, không icon trang trí — sự quen thuộc đến từ sự nhất quán và ấm áp,
+ *   không phải từ lời chào (hiệu ứng mere exposure: càng quen càng tin).
+ * - Card chỉ hiện ảnh, không icon/emoji. Mua theo quả khi món đó có giá/quả.
+ */
+
+// Giỏ: key "id::unit" — 1 món có thể mua cả theo kg lẫn theo quả.
+type Cart = Record<string, number>;
+const cartKey = (id: string, unit: string) => `${id}::${unit}`;
+function parseKey(k: string): [string, string | null] {
+  const i = k.indexOf('::');
+  return i < 0 ? [k, null] : [k.slice(0, i), k.slice(i + 2)];
+}
 
 export default function Shop({ initialProducts }: { initialProducts: Product[] }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -20,6 +36,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [detail, setDetail] = useState<Product | null>(null);
   const [detailImg, setDetailImg] = useState(0);
   const [detailQty, setDetailQty] = useState(1);
+  const [detailUnit, setDetailUnit] = useState('');
+  const [selUnit, setSelUnit] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ customerName: '', phone: '', address: '', deliveryDate: '', paymentMethod: 'COD' as 'COD' | 'Chuyển khoản' | 'SePay QR', note: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -38,20 +56,36 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const filtered = products.filter((p) =>
     (catId === 'all' || slugify(p.category) === catId) &&
     (q.trim() === '' || (p.name + p.origin + p.desc).toLowerCase().includes(q.toLowerCase())));
-  const cartItems = Object.entries(cart).map(([id, qty]) => ({ p: products.find((x) => x.id === id)!, qty })).filter((x) => x.p);
-  const subtotal = cartItems.reduce((s, x) => s + x.p.price * x.qty, 0);
+
+  // Giá theo đơn vị khách chọn: "quả" chỉ khi món đó có giá/quả.
+  const hasFruitOption = (p: Product) => !!p.pricePerFruit && p.unit !== 'quả';
+  const unitPrice = (p: Product, unit: string) => (unit === 'quả' && p.pricePerFruit ? p.pricePerFruit : p.price);
+  const chosenUnit = (p: Product) => selUnit[p.id] || p.unit;
+
+  const cartItems = Object.entries(cart).map(([key, qty]) => {
+    const [id, unit] = parseKey(key);
+    const p = products.find((x) => x.id === id);
+    if (!p) return null;
+    const u = unit || p.unit;
+    return { p, qty, unit: u, price: unitPrice(p, u), key };
+  }).filter((x): x is NonNullable<typeof x> => !!x);
+  const subtotal = cartItems.reduce((s, x) => s + x.price * x.qty, 0);
   const ship = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP;
   const cartCount = cartItems.reduce((s, x) => s + x.qty, 0);
 
-  function add(id: string, qty = 1) { setCart((c) => ({ ...c, [id]: (c[id] || 0) + qty })); }
-  function setQty(id: string, qty: number) {
-    setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[id]; else n[id] = qty; return n; });
+  function add(id: string, unit: string, qty = 1) {
+    const k = cartKey(id, unit);
+    setCart((c) => ({ ...c, [k]: (c[k] || 0) + qty }));
   }
+  function setQty(key: string, qty: number) {
+    setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
+  }
+  function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailUnit(p.unit); }
   async function submitOrder(e: React.FormEvent) {
     e.preventDefault(); setError(''); setSubmitting(true);
     try {
       const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, items: cartItems.map((x) => ({ id: x.p.id, qty: x.qty })) }) });
+        body: JSON.stringify({ ...form, items: cartItems.map((x) => ({ id: x.p.id, qty: x.qty, unit: x.unit })) }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Đặt hàng thất bại.');
       setSuccess({ id: d.order.id, total: d.order.total, sheetMsg: d.sheet?.message || '' });
@@ -59,82 +93,90 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     } catch (err) { setError((err as Error).message); } finally { setSubmitting(false); }
   }
   const today = new Date().toISOString().slice(0, 10);
+  const detailMaxQty = detail ? (detailUnit === 'quả' ? 99 : Math.max(1, detail.stock)) : 1;
 
   return (
     <div>
       <header className="topbar"><div className="container topbar-in">
-        <a className="logo serif" href="/">🍊 Vườn Ép<span>.</span></a>
+        <a className="logo serif" href="/">Vườn Ép<span>.</span></a>
         <div className="search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm xoài, cam, dâu tây…" aria-label="Tìm trái cây" /></div>
         <a className="btn btn-ghost btn-sm" href="/admin">Quản lý (Admin)</a>
-        <button className="btn cart-btn" onClick={() => setCartOpen(true)}>🛒 Giỏ hàng <span className="cart-count">{cartCount}</span></button>
+        <button className="btn cart-btn" onClick={() => setCartOpen(true)}>Giỏ hàng <span className="cart-count">{cartCount}</span></button>
       </div></header>
 
       <main className="container">
-        <section className="hero">
-          <h1 className="serif">Trái cây tươi mỗi ngày,<br />hái sáng — giao trong ngày.</h1>
-          <p>Chọn quả theo mùa, cân đủ ký, đóng gói cẩn thận. Đặt online 2 phút, đơn tự lưu vào sổ bán hàng — không cần gọi điện chốt đơn.</p>
-          <div className="hero-cta"><a className="btn" href="#shop">🛒 Mua ngay</a><span style={{ alignSelf: 'center', fontWeight: 700 }}>Miễn phí ship đơn từ {formatVND(FREE_SHIP)}</span></div>
+        <section className="intro">
+          <h1 className="serif">Trái cây tươi hôm nay</h1>
+          <p>Chọn kỹ từng quả — ngon là trên hết.</p>
         </section>
 
-        <section className="trust">
-          <div>🌱 <b>Tươi theo mùa</b><br /><span className="meta">Chỉ bán quả đúng vụ, rõ nguồn gốc từng vườn.</span></div>
-          <div>⚖️ <b>Cân đủ — đổi trả</b><br /><span className="meta">Quả dập, hỏng được đổi trong ngày giao.</span></div>
-          <div>🚚 <b>Giao trong ngày</b><br /><span className="meta">Đặt trước 16h, giao trong ngày. Phí ship {formatVND(SHIP)}.</span></div>
-          <div>📋 <b>Đơn lưu sổ ngay</b><br /><span className="meta">Tên, SĐT, mặt hàng, ngày giao — tự vào Google Sheet.</span></div>
-        </section>
-
-        <h2 id="shop" className="serif" style={{ fontSize: 30, margin: '6px 0 12px' }}>Hôm nay có gì tươi? 🍎</h2>
-        <div className="chips"><label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>Danh mục:
+        <div className="chips"><label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>Danh mục:
           <select value={catId} onChange={(e) => setCatId(e.target.value)} style={{ width: 'auto', minWidth: 220 }} aria-label="Chọn danh mục">
             <option value="all">Tất cả danh mục</option>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select></label>
           <span className="meta" style={{ alignSelf: 'center' }}>{filtered.length} mặt hàng</span></div>
         {loading ? <p>Đang tải trái cây…</p> : filtered.length === 0 ? <p>Không tìm thấy mặt hàng nào khớp. Thử từ khóa khác nhé.</p> : (
-          <div className="grid">{filtered.map((p) => (
+          <div className="grid">{filtered.map((p) => {
+            const sel = chosenUnit(p);
+            const img = p.images?.[0] || p.image;
+            return (
             <article className="card" key={p.id}>
-              <div className="card-img" onClick={() => { setDetail(p); setDetailQty(1); setDetailImg(0); }} style={{ cursor: 'pointer' }}>
+              <div className="card-img" onClick={() => openDetail(p)} style={{ cursor: 'pointer' }}>
                 {p.tag && <span className="badge">{p.tag}</span>}
-                {(p.images?.[0] || p.image) ? <img src={optimizeUrl(p.images?.[0] || p.image, 600)} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} /> : null}
-                <span className="emoji">{p.emoji}</span>
+                {img ? <img src={optimizeUrl(img, 600)} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                  : <div className="img-ph"><span>{p.name}</span></div>}
               </div>
               <div className="card-body">
                 <h3>{p.name}</h3>
-                <div className="meta">📍 {p.origin} · Mùa {p.season} · ⭐ {p.rating} · Còn {p.stock} {p.unit}</div>
-                <p className="meta" style={{ margin: 0 }}>{p.desc}</p>
-                <div className="price-row"><span className="price">{formatVND(p.price)}<span style={{ fontSize: 13, fontWeight: 600 }}> /{p.unit}</span></span>{p.oldPrice ? <span className="old">{formatVND(p.oldPrice)}</span> : null}</div>
+                <div className="meta">{p.origin} · Mùa {p.season} · ★ {p.rating} · Còn {p.stock} {p.unit}</div>
+                <p className="meta desc">{p.desc}</p>
+                <div className="price-row"><span className="price">{formatVND(unitPrice(p, sel))}<span className="per"> /{sel}</span></span>{p.oldPrice && sel === p.unit ? <span className="old">{formatVND(p.oldPrice)}</span> : null}</div>
+                {hasFruitOption(p) && (
+                  <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${p.name}`}>
+                    <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: p.unit }))}>{p.unit}</button>
+                    <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: 'quả' }))}>quả</button>
+                  </div>
+                )}
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => add(p.id, 1)} disabled={p.stock === 0}>{p.stock === 0 ? 'Hết hàng' : '＋ Thêm vào giỏ'}</button>
-                  <button className="btn btn-ghost btn-sm" onClick={() => { setDetail(p); setDetailQty(1); setDetailImg(0); }}>Xem</button>
+                  <button className="btn btn-sm" style={{ flex: 1 }} onClick={() => add(p.id, sel, 1)} disabled={p.stock === 0}>{p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => openDetail(p)}>Xem</button>
                 </div>
               </div>
             </article>
-          ))}</div>
+            );
+          })}</div>
         )}
       </main>
 
       <footer className="footer"><div className="container">
-        <b className="serif" style={{ fontSize: 22 }}>Vườn Ép — Trái cây tươi mỗi ngày</b>
-        <p>Đặt hàng online · Giao trong ngày · Đơn hàng được lưu vào Google Sheet để tiện đối soát.<br />Chủ shop quản lý mặt hàng tại <a href="/admin">/admin</a>.</p>
+        <b className="serif" style={{ fontSize: 22 }}>Vườn Ép</b>
+        <p>Trái cây tươi, chọn kỹ từng quả. Đặt hàng online — đơn được lưu vào sổ bán hàng.<br />Chủ shop quản lý mặt hàng tại <a href="/admin">/admin</a>.</p>
       </div></footer>
 
       {detail && (
         <div className="modal" role="dialog" aria-label={detail.name}><div className="overlay" onClick={() => setDetail(null)} />
           <div className="modal-card">
-            <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setDetail(null)}>✕ Đóng</button>
+            <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setDetail(null)}>Đóng</button>
             {(() => { const dImgs = (detail.images?.length ? detail.images : detail.image ? [detail.image] : []); return dImgs.length ? (<div>
               <img src={optimizeUrl(dImgs[Math.min(detailImg, dImgs.length - 1)], 800)} alt={detail.name} style={{ width: '100%', borderRadius: 16, display: 'block' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               {dImgs.length > 1 && <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>{dImgs.map((u, i) => (
-                <img key={i} src={optimizeUrl(u, 200)} alt={`${detail.name} ${i + 1}`} onClick={() => setDetailImg(i)} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10, cursor: 'pointer', border: i === detailImg ? '2px solid var(--terra)' : '2px solid transparent', opacity: i === detailImg ? 1 : 0.7 }} />
+                <img key={i} src={optimizeUrl(u, 200)} alt={`${detail.name} ${i + 1}`} onClick={() => setDetailImg(i)} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10, cursor: 'pointer', border: i === detailImg ? '2px solid var(--gold)' : '2px solid transparent', opacity: i === detailImg ? 1 : 0.7 }} />
               ))}</div>}
-            </div>) : (<div style={{ fontSize: 90, textAlign: 'center' }}>{detail.emoji}</div>); })()}
-            <h2 className="serif" style={{ margin: '6px 0' }}>{detail.name}</h2>
-            <p className="meta">📍 {detail.origin} · Mùa {detail.season} · ⭐ {detail.rating} · Còn {detail.stock} {detail.unit}</p>
+            </div>) : (<div className="img-ph big"><span>{detail.name}</span></div>); })()}
+            <h2 className="serif" style={{ margin: '10px 0 4px' }}>{detail.name}</h2>
+            <p className="meta">{detail.origin} · Mùa {detail.season} · ★ {detail.rating} · Còn {detail.stock} {detail.unit}</p>
             <p>{detail.desc}</p>
-            <p className="price">{formatVND(detail.price)} /{detail.unit} {detail.oldPrice ? <span className="old">{formatVND(detail.oldPrice)}</span> : null}</p>
-            <div className="qty"><button onClick={() => setDetailQty(Math.max(1, detailQty - 1))}>−</button><b>{detailQty} {detail.unit}</b><button onClick={() => setDetailQty(Math.min(detail.stock, detailQty + 1))}>＋</button>
-              <span style={{ marginLeft: 'auto', fontWeight: 800 }}>{formatVND(detail.price * detailQty)}</span></div>
-            <button className="btn btn-terra" style={{ width: '100%', marginTop: 16 }} onClick={() => { add(detail.id, detailQty); setDetail(null); setCartOpen(true); }}>🛒 Thêm {detailQty} {detail.unit} vào giỏ</button>
+            <p className="price">{formatVND(unitPrice(detail, detailUnit))} <span className="per">/{detailUnit}</span> {detail.oldPrice && detailUnit === detail.unit ? <span className="old">{formatVND(detail.oldPrice)}</span> : null}</p>
+            {hasFruitOption(detail) && (
+              <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${detail.name}`}>
+                <button type="button" className={detailUnit === detail.unit ? 'pill-unit active' : 'pill-unit'} onClick={() => { setDetailUnit(detail.unit); setDetailQty(1); }}>{detail.unit}</button>
+                <button type="button" className={detailUnit === 'quả' ? 'pill-unit active' : 'pill-unit'} onClick={() => { setDetailUnit('quả'); setDetailQty(1); }}>quả</button>
+              </div>
+            )}
+            <div className="qty"><button onClick={() => setDetailQty(Math.max(1, detailQty - 1))}>−</button><b>{detailQty} {detailUnit}</b><button onClick={() => setDetailQty(Math.min(detailMaxQty, detailQty + 1))}>＋</button>
+              <span style={{ marginLeft: 'auto', fontWeight: 800 }}>{formatVND(unitPrice(detail, detailUnit) * detailQty)}</span></div>
+            <button className="btn" style={{ width: '100%', marginTop: 16 }} onClick={() => { add(detail.id, detailUnit, detailQty); setDetail(null); setCartOpen(true); }}>Thêm {detailQty} {detailUnit} vào giỏ</button>
           </div>
         </div>
       )}
@@ -142,19 +184,25 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       {cartOpen && (
         <div className="drawer"><div className="overlay" onClick={() => setCartOpen(false)} />
           <aside className="panel" aria-label="Giỏ hàng">
-            <h2 className="serif">🛒 Giỏ hàng của bạn</h2>
-            {cartItems.length === 0 ? <p>Giỏ đang trống. Chọn vài loại quả tươi nhé 🍓</p> : <>
-              {cartItems.map(({ p, qty }) => (
-                <div className="line-item" key={p.id}><span className="em">{p.emoji}</span>
-                  <div style={{ flex: 1 }}><b>{p.name}</b><br /><span className="meta">{formatVND(p.price)} /{p.unit}</span></div>
-                  <div className="qty"><button onClick={() => setQty(p.id, qty - 1)}>−</button><b>{qty}</b><button onClick={() => setQty(p.id, qty + 1)}>＋</button></div>
-                  <b style={{ minWidth: 80, textAlign: 'right' }}>{formatVND(p.price * qty)}</b>
+            <h2 className="serif">Giỏ hàng của bạn</h2>
+            {cartItems.length === 0 ? <p>Giỏ đang trống. Chọn vài loại quả tươi nhé.</p> : <>
+              {cartItems.map(({ p, qty, unit, price, key }) => {
+                const thumb = p.images?.[0] || p.image;
+                return (
+                <div className="line-item" key={key}>
+                  {thumb ? <img className="thumb" src={optimizeUrl(thumb, 200)} alt={p.name} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    : <span className="thumb-ph">{p.name.charAt(0)}</span>}
+                  <div style={{ flex: 1 }}><b>{p.name}</b><br /><span className="meta">{formatVND(price)} /{unit}</span></div>
+                  <div className="qty"><button onClick={() => setQty(key, qty - 1)}>−</button><b>{qty}</b><button onClick={() => setQty(key, qty + 1)}>＋</button></div>
+                  <b style={{ minWidth: 80, textAlign: 'right' }}>{formatVND(price * qty)}</b>
                 </div>
-              ))}
+                );
+              })}
               <div className="total-row"><span>Tạm tính</span><b>{formatVND(subtotal)}</b></div>
               <div className="total-row"><span>Phí ship {subtotal >= FREE_SHIP ? '(miễn phí)' : ''}</span><b>{ship === 0 ? 'Miễn phí' : formatVND(ship)}</b></div>
               <div className="total-row big"><span>Tổng cộng</span><span>{formatVND(subtotal + ship)}</span></div>
-              <button className="btn btn-terra" style={{ width: '100%', marginTop: 14 }} onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Đặt hàng →</button>
+              <p className="meta">Miễn phí ship cho đơn từ {formatVND(FREE_SHIP)}.</p>
+              <button className="btn" style={{ width: '100%', marginTop: 14 }} onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Đặt hàng →</button>
             </>}
             <button className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCartOpen(false)}>Tiếp tục mua</button>
           </aside>
@@ -176,7 +224,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               <div className="field"><label>Ghi chú (không bắt buộc)</label><textarea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="VD: Giao buổi chiều, gọi trước 30 phút…" /></div>
               <div className="total-row big"><span>Tổng thanh toán</span><span>{formatVND(subtotal + ship)}</span></div>
               <p className="meta">Gồm {cartCount} món · Ship {ship === 0 ? 'miễn phí' : formatVND(ship)} · {form.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : 'Đã thanh toán (tạm mặc định thành công)'}</p>
-              <button className="btn btn-terra" style={{ width: '100%' }} disabled={submitting}>{submitting ? 'Đang gửi đơn…' : `✅ Xác nhận đặt hàng — ${formatVND(subtotal + ship)}`}</button>
+              <button className="btn" style={{ width: '100%' }} disabled={submitting}>{submitting ? 'Đang gửi đơn…' : `Xác nhận đặt hàng — ${formatVND(subtotal + ship)}`}</button>
               <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCheckoutOpen(false)}>Quay lại giỏ</button>
             </form>
           </div>
@@ -186,7 +234,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       {success && (
         <div className="modal"><div className="overlay" onClick={() => setSuccess(null)} />
           <div className="modal-card"><div className="ok-box">
-            <div style={{ fontSize: 52 }}>🎉</div>
+            <div className="ok-mark">✓</div>
             <h2 className="serif">Đặt hàng thành công!</h2>
             <p>Mã đơn của bạn: <b>{success.id}</b><br />Tổng tiền: <b>{formatVND(success.total)}</b><br />Shop sẽ gọi xác nhận trước khi giao.</p>
             <p className="meta">{success.sheetMsg}</p>

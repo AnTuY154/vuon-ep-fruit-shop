@@ -3,12 +3,15 @@ export type Product = {
   name: string;
   price: number; // VND / 1 đơn vị (kg, hộp, quả...)
   unit: string; // "kg" | "hộp 500g" | "quả" ...
+  /** Giá bán theo quả (VND/quả). Không có = mặt hàng này không bán theo quả. */
+  pricePerFruit?: number;
   oldPrice?: number;
   stock: number;
   category: string; // "Trái cây theo mùa" | "Nhập khẩu" | "Combo / Giỏ quà"
   origin: string;
   season: string; // Xuân | Hạ | Thu | Đông | Quanh năm
   tag?: string; // "Bán chạy" | "Mới" | "Giảm giá" ...
+  /** Emoji chỉ còn lưu trong dữ liệu (Admin vẫn hiện) — shop không hiện emoji nữa, card chỉ hiện ảnh. */
   emoji: string;
   image: string; // Ảnh bìa (ảnh đầu tiên), có fallback emoji nếu ảnh lỗi
   images?: string[]; // Tối đa 3 ảnh/sản phẩm — Ảnh 1 là ảnh bìa
@@ -16,7 +19,7 @@ export type Product = {
   rating: number;
 };
 
-export type CartItem = { id: string; qty: number };
+export type CartItem = { id: string; qty: number; unit: string };
 
 export type OrderItem = {
   productId: string;
