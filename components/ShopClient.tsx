@@ -19,6 +19,7 @@ const HERO_IMG = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/M%C3%
  * - Card chỉ hiện ảnh, không icon/emoji. Mua theo quả khi món đó có giá/quả.
  * - Bấm vào thẻ sản phẩm mở modal chi tiết để khách chọn đơn vị + số lượng rồi mới thêm
  *   (không thêm thẳng từ thẻ nữa) — đúng ảnh demo B Anh chốt 02/12.
+ * - Thẻ vẫn giữ 1 dòng thông tin gọn (xuất xứ · còn bao nhiêu) để khách không mất thông tin.
  * - Header căn giữa + icon tìm kiếm/giỏ, tiêu đề mục có hoa sen, khung mâm lễ góc trang trí,
  *   bottom nav riêng cho mobile; nút Admin chỉ còn ở chân trang.
  */
@@ -130,7 +131,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <img src={optimizeUrl(HERO_IMG, 1200)} alt="Táo đỏ Đà Lạt trên khay đồng" />
           <div className="hero-cap">
             <p className="hero-title serif">Mâm lễ cúng tổ tiên</p>
-            <p>Mâm ngũ quả truyền thống · Đặt theo yêu cầu</p>
+            <p className="hero-sub">Mâm ngũ quả truyền thống · Đặt theo yêu cầu</p>
           </div>
         </section>
         <div className="sec-head">
@@ -157,8 +158,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               </div>
               <div className="card-body">
                 <h3>{p.name}</h3>
-                <div className="price-row"><span className="price">{formatVND(p.price)}<span className="per"> /{p.unit}</span></span>{p.oldPrice ? <span className="old">{formatVND(p.oldPrice)}</span> : null}</div>
-                {p.stock === 0 && <div className="meta">Hết hàng</div>}
+                <div className="price-row"><span className="price">{formatVND(p.price)}<span className="per"> /{p.unit}</span></span></div>
+                {p.stock === 0 ? <div className="card-info">Hết hàng</div> : <div className="card-info">{p.origin} · Còn {p.stock} {p.unit}</div>}
               </div>
             </article>
             );
