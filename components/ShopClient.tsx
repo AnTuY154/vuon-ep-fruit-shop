@@ -17,8 +17,10 @@ const HERO_IMG = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/M%C3%
  *   không banner chào hỏi, không icon trang trí — sự quen thuộc đến từ sự nhất quán và ấm áp,
  *   không phải từ lời chào (hiệu ứng mere exposure: càng quen càng tin).
  * - Card chỉ hiện ảnh, không icon/emoji. Mua theo quả khi món đó có giá/quả.
- * - Nút "Thêm vào giỏ" mở modal chi tiết để khách chọn đơn vị + số lượng rồi mới thêm
- *   (không thêm thẳng 1 đơn vị nữa); đơn vị khách chọn trước trên card được giữ sang modal.
+ * - Bấm vào thẻ sản phẩm mở modal chi tiết để khách chọn đơn vị + số lượng rồi mới thêm
+ *   (không thêm thẳng từ thẻ nữa) — đúng ảnh demo B Anh chốt 02/12.
+ * - Header căn giữa + icon tìm kiếm/giỏ, tiêu đề mục có hoa sen, khung mâm lễ góc trang trí,
+ *   bottom nav riêng cho mobile; nút Admin chỉ còn ở chân trang.
  */
 
 // Giỏ: key "id::unit" — 1 món có thể mua cả theo kg lẫn theo quả.
@@ -39,10 +41,10 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [detail, setDetail] = useState<Product | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [detailImg, setDetailImg] = useState(0);
   const [detailQty, setDetailQty] = useState(1);
   const [detailUnit, setDetailUnit] = useState('');
-  const [selUnit, setSelUnit] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ customerName: '', phone: '', address: '', deliveryDate: '', paymentMethod: 'COD' as 'COD' | 'Chuyển khoản' | 'SePay QR', note: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -76,7 +78,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   // Giá theo đơn vị khách chọn: "quả" chỉ khi món đó có giá/quả.
   const hasFruitOption = (p: Product) => !!p.pricePerFruit && p.unit !== 'quả';
   const unitPrice = (p: Product, unit: string) => (unit === 'quả' && p.pricePerFruit ? p.pricePerFruit : p.price);
-  const chosenUnit = (p: Product) => selUnit[p.id] || p.unit;
 
   const cartItems = Object.entries(cart).map(([key, qty]) => {
     const [id, unit] = parseKey(key);
@@ -96,7 +97,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   function setQty(key: string, qty: number) {
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
   }
-  function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailUnit(chosenUnit(p)); }
+  function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailUnit(p.unit); }
   async function submitOrder(e: React.FormEvent) {
     e.preventDefault(); setError(''); setSubmitting(true);
     try {
@@ -115,10 +116,13 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     <div>
       <header className="topbar"><div className="container topbar-in">
         <a className="logo serif" href="/"><img src="/logo.svg" alt="Góc Quả" width="34" height="34" />Góc Quả<span>.</span></a>
-        <div className="search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm xoài, cam, dâu tây…" aria-label="Tìm trái cây" /></div>
-        <a className="btn btn-ghost btn-sm" href="/admin">Quản lý (Admin)</a>
-        <button className="btn cart-btn" onClick={() => setCartOpen(true)}>Giỏ hàng <span className="cart-count">{cartCount}</span></button>
-      </div></header>
+        <div className="topbar-icons">
+          <button type="button" className="icon-btn" onClick={() => setSearchOpen((v) => !v)} aria-label="Tìm trái cây" aria-expanded={searchOpen}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg></button>
+          <button type="button" className="icon-btn cart-btn" onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
+        </div>
+      </div>
+      {searchOpen && <div className="container search-row"><div className="search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm xoài, cam, dâu tây…" aria-label="Tìm trái cây" autoFocus /></div></div>}
+      </header>
       <div className="rule-double" aria-hidden="true" />
 
       <main className="container">
@@ -129,50 +133,41 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             <p>Mâm ngũ quả truyền thống · Đặt theo yêu cầu</p>
           </div>
         </section>
-        <section className="intro">
+        <div className="sec-head">
+          <span className="lotus" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5c2 2.8 2 5.8 0 8.2-2-2.4-2-5.4 0-8.2z" /><path d="M4.8 8.2c2.6 1.2 4.3 3.3 4.7 5.9-2.6-.4-4.3-2.2-4.7-5.9z" /><path d="M19.2 8.2c-2.6 1.2-4.3 3.3-4.7 5.9 2.6-.4 4.3-2.2 4.7-5.9z" /><path d="M3.5 15.8c3.2 2.6 13.8 2.6 17 0-2.8 2.2-14.2 2.2-17 0z" /></svg></span>
           <h1 className="serif">Trái cây tươi theo mùa</h1>
-          <p>Ba mươi năm gắn bó với trái cây — mỗi quả ở Góc Quả đều được chọn kỹ bằng kinh nghiệm, để mâm cúng, giỏ quà hay mâm lễ đến tay bạn đều tươi ngon và trang trọng như ý.</p>
-          <p className="meta">Giao tận nơi theo ngày bạn chọn · Giá rõ ràng theo cân hoặc theo quả.</p>
-        </section>
+          <button type="button" className="see-all" onClick={() => { setQ(''); setCatId('all'); }}>Xem tất cả ›</button>
+        </div>
 
         <div className="chips"><label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>Danh mục:
-          <select value={catId} onChange={(e) => setCatId(e.target.value)} style={{ width: 'auto', minWidth: 220 }} aria-label="Chọn danh mục">
+          <select id="cat-select" value={catId} onChange={(e) => setCatId(e.target.value)} style={{ width: 'auto', minWidth: 220 }} aria-label="Chọn danh mục">
             <option value="all">Tất cả danh mục</option>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select></label>
           <span className="meta" style={{ alignSelf: 'center' }}>{filtered.length} mặt hàng</span></div>
         {loading ? <p>Đang tải trái cây…</p> : filtered.length === 0 ? <p>Không tìm thấy mặt hàng nào khớp. Thử từ khóa khác nhé.</p> : (
           <div className="grid" id="san-pham">{filtered.map((p) => {
-            const sel = chosenUnit(p);
             const img = p.images?.[0] || p.image;
             return (
-            <article className="card" key={p.id}>
-              <button type="button" className="card-img" onClick={() => openDetail(p)} aria-label={`Xem chi tiết ${p.name}`}>
+            <article className="card" key={p.id} onClick={() => { if (p.stock !== 0) openDetail(p); }} onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && p.stock !== 0) { e.preventDefault(); openDetail(p); } }} tabIndex={p.stock === 0 ? -1 : 0} role="button" aria-label={`Xem chi tiết ${p.name}`}>
+              <div className="card-img">
                 {p.tag && <span className="badge">{p.tag}</span>}
                 {img ? <img src={optimizeUrl(img, 600)} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   : <span className="img-ph"><span>{p.name}</span></span>}
-              </button>
+              </div>
               <div className="card-body">
                 <h3>{p.name}</h3>
-                <div className="meta">{p.origin} · Mùa {p.season} · ★ {p.rating} · Còn {p.stock} {p.unit}</div>
-                <p className="meta desc">{p.desc}</p>
-                <div className="price-row"><span className="price">{formatVND(unitPrice(p, sel))}<span className="per"> /{sel}</span></span>{p.oldPrice && sel === p.unit ? <span className="old">{formatVND(p.oldPrice)}</span> : null}</div>
-                {hasFruitOption(p) && (
-                  <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${p.name}`}>
-                    <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: p.unit }))}>{p.unit}</button>
-                    <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: 'quả' }))}>quả</button>
-                  </div>
-                )}
-                <button className="btn btn-sm" style={{ width: '100%' }} onClick={() => openDetail(p)} disabled={p.stock === 0}>{p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
+                <div className="price-row"><span className="price">{formatVND(p.price)}<span className="per"> /{p.unit}</span></span>{p.oldPrice ? <span className="old">{formatVND(p.oldPrice)}</span> : null}</div>
+                {p.stock === 0 && <div className="meta">Hết hàng</div>}
               </div>
             </article>
             );
           })}</div>
         )}
-        <section className="mam-box" aria-label="Đặt mâm lễ theo yêu cầu">
+        <section className="mam-box" id="mam-le" aria-label="Đặt mâm lễ theo yêu cầu">
           <h2 className="serif">Đặt mâm lễ theo yêu cầu</h2>
           <p>Nhận sắp mâm cúng theo truyền thống — chọn quả rồi ghi chú “xếp mâm cúng” khi đặt hàng, shop sẽ sắp mâm và giao cùng đơn của bạn.</p>
-          <a className="btn" href="#san-pham">Chọn quả để sắp mâm</a>
+          <a className="btn" href="#san-pham">Chọn quả để sắp mâm →</a>
         </section>
       </main>
 
@@ -180,6 +175,14 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         <b className="serif" style={{ fontSize: 22 }}>Góc Quả</b>
         <p>30 năm kinh nghiệm chọn quả — để mỗi mâm cúng, giỏ quà đến tay bạn đều tươi ngon, trang trọng và xứng đáng với dịp quan trọng.<br />Đặt hàng online — đơn được lưu vào sổ bán hàng. Chủ shop quản lý mặt hàng tại <a href="/admin">/admin</a>.</p>
       </div></footer>
+
+      <nav className="bottomnav" aria-label="Điều hướng chính">
+        <a href="/" className="active" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg>Trang chủ</a>
+        <button type="button" onClick={() => { document.getElementById('cat-select')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('cat-select')?.focus({ preventScroll: true }); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg>Danh mục</button>
+        <a href="#mam-le"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="8" cy="10" r="2" /><circle cx="12" cy="8" r="2" /><circle cx="16" cy="10" r="2" /><ellipse cx="12" cy="14.5" rx="8" ry="3" /><path d="M12 17.5V20M8.5 20h7" /></svg>Lễ Phẩm</a>
+        <button type="button" onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg>Giỏ hàng{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
+        <a href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></svg>Quản lý</a>
+      </nav>
 
       {detail && (
         <div className="modal" role="dialog" aria-label={detail.name}><div className="overlay" onClick={() => setDetail(null)} />

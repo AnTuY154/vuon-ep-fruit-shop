@@ -6,8 +6,11 @@
    Phong cách B "Ấm áp" (mâm cúng trang trọng, chốt 02/12): kẻ đôi vàng, hero mâm lễ,
    khung đặt mâm — giữ nền be, serif và bố cục quen thuộc của phong cách 23.
    Sửa gọn 02/12 (Anh chê chưa ấm/chưa gọn): nền be đậm ấm hơn, chữ nâu ấm đậm hơn,
-   hero thấp lại, banner nâu đặc, bớt khoảng trắng khắp trang. */
-:root{--canvas:#f6ead2;--card:#fffdf7;--ink:#3a2a17;--muted:#6a5c48;--gold:#a9853e;--gold-dark:#755c26;--gold-soft:#f1e7cf;--gold-line:#dfcba0;--line:#e3d3ae;--white:#fff;--radius:20px;--shadow:0 10px 30px rgba(90,70,30,.08)}
+   hero thấp lại, banner nâu đặc, bớt khoảng trắng khắp trang.
+   Làm đúng ảnh demo B 02/12: header giữa + icon tìm kiếm/giỏ, tiêu đề mục có hoa sen +
+   "Xem tất cả", thẻ sản phẩm căn giữa không nút (bấm cả thẻ mở modal chọn),
+   khung mâm lễ có góc trang trí, bottom nav riêng cho mobile. */
+:root{--canvas:#f5e6c8;--card:#fffdf7;--ink:#3a2a17;--muted:#6a5c48;--gold:#a9853e;--gold-dark:#755c26;--gold-soft:#f1e7cf;--gold-line:#dfcba0;--line:#e3d3ae;--white:#fff;--radius:20px;--shadow:0 10px 30px rgba(90,70,30,.08)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-body),system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
 h1,h2,h3,.serif{font-family:var(--font-display),Georgia,"Times New Roman",serif;letter-spacing:-.01em}
@@ -17,8 +20,13 @@ input,select,textarea{font:inherit;width:100%;padding:12px 14px;border:1.5px sol
 input:focus,select:focus,textarea:focus{border-color:var(--gold)}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--gold-dark);outline-offset:2px}
 .container{max-width:1180px;margin:0 auto;padding:0 20px}
-.topbar{position:sticky;top:0;z-index:40;background:rgba(246,234,210,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.topbar-in{display:flex;align-items:center;gap:16px;padding:14px 0;flex-wrap:wrap}
+.topbar{position:sticky;top:0;z-index:40;background:rgba(245,230,200,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 0;position:relative}
+.topbar-icons{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:2px;align-items:center}
+.icon-btn{width:40px;height:40px;border-radius:50%;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0}
+.icon-btn:hover{background:var(--gold-soft)}
+.search-row{padding:0 0 12px}
+.search-row .search{max-width:720px;margin:0 auto}
 .logo{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:700;color:var(--ink)}
 .logo img{display:block}
 .logo span{color:var(--gold)}
@@ -30,10 +38,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn-sm{padding:8px 14px;font-size:14px}
 .cart-btn{position:relative}
 .cart-count{position:absolute;top:-8px;right:-8px;background:var(--gold-dark);color:#fff;min-width:22px;height:22px;border-radius:999px;font-size:12px;display:grid;place-items:center;padding:0 5px}
-.intro{padding:20px 0 2px;text-align:center}
-.intro h1{font-size:clamp(30px,4.5vw,44px);margin:0 0 6px;line-height:1.15;font-weight:600}
-.intro p{color:var(--muted);font-size:16px;margin:0 auto;max-width:680px}
-.intro p+p{margin-top:10px}
+.sec-head{display:flex;align-items:center;gap:10px;margin:18px 0 14px}
+.sec-head h1{font-size:clamp(26px,4vw,34px);margin:0;line-height:1.2;font-weight:600}
+.sec-head .lotus{color:var(--gold);flex:none;display:grid;place-items:center}
+.sec-head .see-all{margin-left:auto;font-weight:700;color:var(--gold-dark);text-decoration:underline;text-underline-offset:3px;background:none;padding:6px 2px;white-space:nowrap}
 /* Phong cách B: kẻ đôi vàng, hero mâm lễ, khung đặt mâm */
 .rule-double{border-top:3px double var(--gold)}
 .hero{position:relative;border-radius:18px;overflow:hidden;margin:16px 0 6px}
@@ -41,8 +49,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .hero-cap{position:absolute;left:0;right:0;bottom:0;padding:14px 24px 16px;background:rgba(46,36,22,.92);color:#fffdf7}
 .hero-cap .hero-title{font-size:30px;margin:0 0 4px;color:#ecd9a0}
 .hero-cap p{margin:0;color:#f1e7cf}
-.mam-box{border:1px solid var(--gold);outline:1px solid var(--gold);outline-offset:5px;border-radius:8px;background:var(--card);text-align:center;padding:22px;margin:24px 0}
-.mam-box h2{margin:0 0 8px;font-size:26px}
+.mam-box{position:relative;border:1px solid var(--gold);outline:1px solid var(--gold);outline-offset:5px;border-radius:8px;background:var(--card);text-align:center;padding:22px;margin:24px 0}
+.mam-box::before,.mam-box::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--gold);pointer-events:none}
+.mam-box::before{top:6px;left:6px;border-right:0;border-bottom:0;border-top-left-radius:8px}
+.mam-box::after{bottom:6px;right:6px;border-left:0;border-top:0;border-bottom-right-radius:8px}
+.mam-box h2{margin:0 0 8px;font-size:26px;text-transform:uppercase;letter-spacing:.04em}
 .mam-box p{margin:0 auto 18px;max-width:560px}
 @media(max-width:640px){.hero img{height:160px}.hero-cap .hero-title{font-size:24px}}
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
@@ -51,18 +62,19 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px;padding-bottom:28px}
 .card{background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--gold-line);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .25s ease-out}
 .card:hover{transform:translateY(-3px)}
+.card{cursor:pointer}
 .card-img{height:190px;position:relative;background:linear-gradient(135deg,#f6ecd4,#efe6cf);overflow:hidden;display:block;width:100%;padding:0;border:0;text-align:left;font:inherit}
 .card-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease-out}
 .card:hover .card-img img{transform:scale(1.03)}
 .img-ph{width:100%;height:100%;display:grid;place-items:center;padding:20px;text-align:center}
 .img-ph span{font-family:var(--font-display),Georgia,serif;font-size:20px;color:var(--gold-dark)}
 .img-ph.big{height:220px;border-radius:16px;background:linear-gradient(135deg,#f6ecd4,#efe6cf)}
-.badge{position:absolute;top:12px;left:12px;z-index:2;background:var(--gold-soft);color:var(--gold-dark);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--gold-line)}
-.card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.badge{position:absolute;top:12px;right:12px;z-index:2;background:var(--gold-soft);color:var(--gold-dark);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--gold-line)}
+.card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1;text-align:center;align-items:center}
 .card-body h3{margin:0;font-size:20px;font-weight:600}
 .meta{color:var(--muted);font-size:13.5px}
 .meta.desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
-.price-row{display:flex;align-items:baseline;gap:10px;margin-top:auto}
+.price-row{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:auto}
 .price{font-size:21px;font-weight:800;color:var(--gold-dark)}
 .price .per{font-size:13px;font-weight:600;color:var(--muted)}
 .old{color:var(--muted);text-decoration:line-through;font-size:14px}
@@ -87,10 +99,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px}
 .modal-card{position:relative;background:var(--card);border-radius:24px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:24px;border:1px solid var(--gold-line)}
 .footer{border-top:1px solid var(--line);margin-top:10px;padding:24px 0;color:var(--muted)}
+.bottomnav{display:none}
+@media(max-width:640px){.bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--gold-line);padding:6px 2px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+.bottomnav a,.bottomnav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted);background:none;border:0;padding:4px 10px;position:relative;text-decoration:none}
+.bottomnav a.active{color:var(--gold-dark)}
+.bottomnav svg{width:22px;height:22px}
+body{padding-bottom:64px}}
 .footer a{text-decoration:underline}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden}
 th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
 th{background:var(--gold-soft)}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--gold-soft);color:var(--gold-dark)}
 .pill.warn{background:#fdf0d5;color:#8a6d00}
-@media(max-width:640px){.topbar-in{gap:10px}.logo{font-size:22px}.intro{padding:18px 0 2px}}
+@media(max-width:640px){.topbar-in{gap:10px}.logo{font-size:22px}.sec-head{margin:14px 0 12px}}
