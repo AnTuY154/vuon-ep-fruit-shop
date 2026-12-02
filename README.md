@@ -1,4 +1,4 @@
-# 🍊 Vườn Ép — Website bán hoa quả + Admin
+# Góc Quả — Website bán hoa quả + Admin
 
 Chung **1 repo, 1 source Next.js (App Router)** cho cả 2 website:
 

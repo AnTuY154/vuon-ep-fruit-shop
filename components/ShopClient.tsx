@@ -8,7 +8,7 @@ const FREE_SHIP = 300000;
 const SHIP = 20000;
 
 /**
- * Shop Vườn Ép — phong cách 23 "Sang trọng gần gũi".
+ * Shop Góc Quả — phong cách 23 "Sang trọng gần gũi".
  * - Sang trọng: nền be ấm, thẻ kem, viền vàng mảnh, chữ serif, khoảng trắng rộng, tiết chế.
  * - Gần gũi/quen thuộc: bố cục quen thuộc (tìm kiếm, danh mục, giỏ hàng), ảnh thật làm chủ đạo,
  *   không banner chào hỏi, không icon trang trí — sự quen thuộc đến từ sự nhất quán và ấm áp,
@@ -50,6 +50,17 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     try { setCart(JSON.parse(localStorage.getItem('ve-cart') || '{}')); } catch {}
   }, []);
   useEffect(() => { localStorage.setItem('ve-cart', JSON.stringify(cart)); }, [cart]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (success) setSuccess(null);
+      else if (checkoutOpen) setCheckoutOpen(false);
+      else if (cartOpen) setCartOpen(false);
+      else if (detail) setDetail(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [success, checkoutOpen, cartOpen, detail]);
 
   const slugify = (t: string) => t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const cats = useMemo(() => categories.length ? categories : Array.from(new Set(products.map((p) => p.category))).map((name) => ({ id: slugify(name), name })), [categories, products]);
@@ -98,7 +109,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   return (
     <div>
       <header className="topbar"><div className="container topbar-in">
-        <a className="logo serif" href="/">Vườn Ép<span>.</span></a>
+        <a className="logo serif" href="/"><img src="/logo.svg" alt="Góc Quả" width="34" height="34" />Góc Quả<span>.</span></a>
         <div className="search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm xoài, cam, dâu tây…" aria-label="Tìm trái cây" /></div>
         <a className="btn btn-ghost btn-sm" href="/admin">Quản lý (Admin)</a>
         <button className="btn cart-btn" onClick={() => setCartOpen(true)}>Giỏ hàng <span className="cart-count">{cartCount}</span></button>
@@ -106,7 +117,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
 
       <main className="container">
         <section className="intro">
-          <h1 className="serif">Trái cây tươi hôm nay</h1>
+          <h1 className="serif">Trái cây tươi theo mùa</h1>
           <p>Chọn kỹ từng quả — ngon là trên hết.</p>
         </section>
 
@@ -122,11 +133,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             const img = p.images?.[0] || p.image;
             return (
             <article className="card" key={p.id}>
-              <div className="card-img" onClick={() => openDetail(p)} style={{ cursor: 'pointer' }}>
+              <button type="button" className="card-img" onClick={() => openDetail(p)} aria-label={`Xem chi tiết ${p.name}`}>
                 {p.tag && <span className="badge">{p.tag}</span>}
                 {img ? <img src={optimizeUrl(img, 600)} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                  : <div className="img-ph"><span>{p.name}</span></div>}
-              </div>
+                  : <span className="img-ph"><span>{p.name}</span></span>}
+              </button>
               <div className="card-body">
                 <h3>{p.name}</h3>
                 <div className="meta">{p.origin} · Mùa {p.season} · ★ {p.rating} · Còn {p.stock} {p.unit}</div>
@@ -150,7 +161,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       </main>
 
       <footer className="footer"><div className="container">
-        <b className="serif" style={{ fontSize: 22 }}>Vườn Ép</b>
+        <b className="serif" style={{ fontSize: 22 }}>Góc Quả</b>
         <p>Trái cây tươi, chọn kỹ từng quả. Đặt hàng online — đơn được lưu vào sổ bán hàng.<br />Chủ shop quản lý mặt hàng tại <a href="/admin">/admin</a>.</p>
       </div></footer>
 
@@ -161,7 +172,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             {(() => { const dImgs = (detail.images?.length ? detail.images : detail.image ? [detail.image] : []); return dImgs.length ? (<div>
               <img src={optimizeUrl(dImgs[Math.min(detailImg, dImgs.length - 1)], 800)} alt={detail.name} style={{ width: '100%', borderRadius: 16, display: 'block' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               {dImgs.length > 1 && <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>{dImgs.map((u, i) => (
-                <img key={i} src={optimizeUrl(u, 200)} alt={`${detail.name} ${i + 1}`} onClick={() => setDetailImg(i)} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10, cursor: 'pointer', border: i === detailImg ? '2px solid var(--gold)' : '2px solid transparent', opacity: i === detailImg ? 1 : 0.7 }} />
+                <button key={i} type="button" onClick={() => setDetailImg(i)} aria-label={`Xem ảnh ${i + 1} của ${detail.name}`} aria-pressed={i === detailImg} style={{ width: 64, height: 64, padding: 0, borderRadius: 10, overflow: 'hidden', cursor: 'pointer', border: i === detailImg ? '2px solid var(--gold)' : '2px solid transparent', opacity: i === detailImg ? 1 : 0.7 }}><img src={optimizeUrl(u, 200)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /></button>
               ))}</div>}
             </div>) : (<div className="img-ph big"><span>{detail.name}</span></div>); })()}
             <h2 className="serif" style={{ margin: '10px 0 4px' }}>{detail.name}</h2>

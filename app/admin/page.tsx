@@ -30,7 +30,7 @@ export default function Admin() {
     const cfg = settings?.cloudinary;
     if (!cfg?.configured) { setMsg('Chưa cấu hình Cloudinary — dán link ảnh vào ô bên dưới, hoặc điền NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME + NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET vào .env.local rồi chạy lại.'); return; }
     setUploading(i);
-    try { const url = await uploadImage(file); setImg(i, url); setMsg('✅ Đã tải ảnh lên Cloudinary.'); }
+    try { const url = await uploadImage(file); setImg(i, url); setMsg('Đã tải ảnh lên Cloudinary.'); }
     catch (e) { setMsg('Upload thất bại: ' + (e as Error).message); }
     finally { setUploading(null); }
   }
@@ -64,7 +64,7 @@ export default function Admin() {
     });
     const d = await res.json();
     if (!res.ok) { setMsg(d.error || 'Lưu thất bại.'); return; }
-    setEditing(null); setMsg(isNew ? '✅ Đã thêm mặt hàng mới.' : '✅ Đã cập nhật mặt hàng.'); loadAll();
+    setEditing(null); setMsg(isNew ? 'Đã thêm mặt hàng mới.' : 'Đã cập nhật mặt hàng.'); loadAll();
   }
   async function deleteProduct(id: string, name: string) {
     if (!confirm(`Xóa mặt hàng "${name}"?`)) return;
@@ -73,7 +73,7 @@ export default function Admin() {
 
   if (!authed) return (
     <div className="container" style={{ maxWidth: 460, paddingTop: 80 }}>
-      <h1 className="serif">🔐 Admin — Vườn Ép</h1>
+      <h1 className="serif">Admin — Góc Quả</h1>
       <p className="meta">Chỉ chủ shop vào được. Mật khẩu mặc định <b>vuonep123</b> — đổi trong <code>.env.local</code> (ADMIN_PASSWORD).</p>
       {msg && <div className="err">{msg}</div>}
       <form onSubmit={login}><div className="field"><label>Mật khẩu</label><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></div>
@@ -88,7 +88,7 @@ export default function Admin() {
   return (
     <div>
       <header className="topbar"><div className="container topbar-in">
-        <a className="logo serif" href="/">🍊 Vườn Ép<span>.</span></a><b>Trang quản lý</b>
+        <a className="logo serif" href="/"><img src="/logo.svg" alt="Góc Quả" width="34" height="34" />Góc Quả<span>.</span></a><b>Trang quản lý</b>
         <span style={{ flex: 1 }} /><a className="btn btn-ghost btn-sm" href="/">Xem shop</a>
         <button className="btn btn-ghost btn-sm" onClick={() => { sessionStorage.removeItem('ve-admin'); setAuthed(false); }}>Đăng xuất</button>
       </div></header>
@@ -96,13 +96,13 @@ export default function Admin() {
         <div className="trust">
           <div>🧾 <b>{orders.length} đơn hàng</b><br /><span className="meta">{orders.filter((o) => o.status === 'Mới').length} đơn mới chưa xử lý</span></div>
           <div>💰 <b>{formatVND(revenue)}</b><br /><span className="meta">Doanh thu (trừ đơn đã hủy)</span></div>
-          <div>🍎 <b>{products.length} mặt hàng</b><br /><span className="meta">{products.reduce((s, p) => s + p.stock, 0)} đơn vị còn trong kho</span></div>
-          <div>📋 <b>Google Sheet</b><br /><span className="meta">{settings?.sheet?.label || '…'}</span></div>
+          <div><b>{products.length} mặt hàng</b><br /><span className="meta">{products.reduce((s, p) => s + p.stock, 0)} đơn vị còn trong kho</span></div>
+          <div><b>Google Sheet</b><br /><span className="meta">{settings?.sheet?.label || '…'}</span></div>
         </div>
         <div className="chips">
-          <button className={tab === 'orders' ? 'chip active' : 'chip'} onClick={() => setTab('orders')}>📋 Đơn hàng</button>
-          <button className={tab === 'products' ? 'chip active' : 'chip'} onClick={() => setTab('products')}>🍎 Mặt hàng</button>
-          <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>⚙️ Cài đặt Sheet</button>
+          <button className={tab === 'orders' ? 'chip active' : 'chip'} onClick={() => setTab('orders')}>Đơn hàng</button>
+          <button className={tab === 'products' ? 'chip active' : 'chip'} onClick={() => setTab('products')}>Mặt hàng</button>
+          <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>Cài đặt Sheet</button>
         </div>
         {msg && <div className="ok-box" style={{ marginBottom: 14 }}>{msg}</div>}
 
@@ -123,8 +123,8 @@ export default function Admin() {
         </>}
 
         {tab === 'products' && <>
-          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? '📋 Danh sách đang lấy từ Google Sheet — tab SanPham.' : '📁 Danh sách đang lấy từ file local.'}</div>
-          {productSource.startsWith('sheet') ? null : <button className="btn" style={{ marginBottom: 14 }} onClick={() => setEditing({ name: '', price: 0, unit: 'kg', stock: 0, category: 'Trái cây theo mùa', origin: '', season: 'Quanh năm', emoji: '🍎', image: '', images: [], desc: '', rating: 5 })}>＋ Thêm mặt hàng mới</button>}
+          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? 'Danh sách đang lấy từ Google Sheet — tab SanPham.' : 'Danh sách đang lấy từ file local.'}</div>
+          {productSource.startsWith('sheet') ? null : <button className="btn" style={{ marginBottom: 14 }} onClick={() => setEditing({ name: '', price: 0, unit: 'kg', stock: 0, category: 'Trái cây theo mùa', origin: '', season: 'Quanh năm', emoji: '🍎', image: '', images: [], desc: '', rating: 5 })}>Thêm mặt hàng mới</button>}
           {editing && <form onSubmit={saveProduct} style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 18, marginBottom: 16 }}>
             <h3 className="serif" style={{ marginTop: 0 }}>{editing.id ? 'Sửa mặt hàng' : 'Thêm mặt hàng mới'}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -143,21 +143,21 @@ export default function Admin() {
               <div className="field"><label>Emoji + Nhãn</label><input value={editing.emoji || ''} onChange={(e) => setEditing({ ...editing, emoji: e.target.value })} /></div>
             </div>
             <div className="field"><label>Ảnh sản phẩm — tối đa 3 ảnh (ảnh 1 là ảnh bìa)</label>
-              {settings?.cloudinary?.configured ? <p className="meta" style={{ margin: '0 0 8px' }}>☁️ Đã nối Cloudinary ({settings.cloudinary.cloudName}) — bấm “Tải ảnh lên” để up trực tiếp, hoặc dán link.</p>
-              : <p className="meta" style={{ margin: '0 0 8px' }}>☁️ Chưa cấu hình Cloudinary — dán link ảnh vào từng ô, hoặc điền Cloud Name + Upload Preset vào .env.local để bật nút tải lên.</p>}
+              {settings?.cloudinary?.configured ? <p className="meta" style={{ margin: '0 0 8px' }}>Đã nối Cloudinary ({settings.cloudinary.cloudName}) — bấm “Tải ảnh lên” để up trực tiếp, hoặc dán link.</p>
+              : <p className="meta" style={{ margin: '0 0 8px' }}>Chưa cấu hình Cloudinary — dán link ảnh vào từng ô, hoặc điền Cloud Name + Upload Preset vào .env.local để bật nút tải lên.</p>}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
                 {[0, 1, 2].map((i) => (<div key={i} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 8 }}>
-                  {editImgs[i] ? <img src={editImgs[i]} alt={`Ảnh ${i + 1}`} style={{ width: '100%', height: 90, objectFit: 'cover', borderRadius: 8 }} /> : <div style={{ height: 90, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#faf3e7', borderRadius: 8, fontSize: 28 }}>🖼️</div>}
-                  <input value={editImgs[i] || ''} onChange={(e) => setImg(i, e.target.value)} placeholder={`Link ảnh ${i + 1}`} style={{ marginTop: 6 }} />
+                  {editImgs[i] ? <img src={editImgs[i]} alt={`Ảnh ${i + 1}`} style={{ width: '100%', height: 90, objectFit: 'cover', borderRadius: 8 }} /> : <div style={{ height: 90, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#faf3e7', borderRadius: 8, fontSize: 13, color: 'var(--muted)' }}>Chưa có ảnh</div>}
+                  <input value={editImgs[i] || ''} onChange={(e) => setImg(i, e.target.value)} placeholder={`Link ảnh ${i + 1}`} aria-label={`Link ảnh ${i + 1}`} style={{ marginTop: 6 }} />
                   <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                    <label className="btn btn-ghost btn-sm" style={{ flex: 1, textAlign: 'center', cursor: 'pointer' }}>{uploading === i ? 'Đang tải…' : '📤 Tải lên'}<input type="file" accept="image/*" hidden onChange={(e) => { uploadImg(i, e.target.files?.[0]); e.target.value = ''; }} /></label>
+                    <label className="btn btn-ghost btn-sm" style={{ flex: 1, textAlign: 'center', cursor: 'pointer' }}>{uploading === i ? 'Đang tải…' : 'Tải lên'}<input type="file" accept="image/*" hidden onChange={(e) => { uploadImg(i, e.target.files?.[0]); e.target.value = ''; }} /></label>
                     {editImgs[i] ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => setImg(i, '')}>✕</button> : null}
                   </div>
                 </div>))}
               </div>
             </div>
             <div className="field"><label>Mô tả</label><textarea rows={2} value={editing.desc || ''} onChange={(e) => setEditing({ ...editing, desc: e.target.value })} /></div>
-            <button className="btn">💾 Lưu mặt hàng</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
+            <button className="btn">Lưu mặt hàng</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
           </form>}
           <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
             {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}{p.pricePerFruit ? <><br /><span className="meta">{formatVND(p.pricePerFruit)} /quả</span></> : null}</td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>
@@ -166,7 +166,7 @@ export default function Admin() {
         </>}
 
         {tab === 'settings' && <div style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 20 }}>
-          <h3 className="serif">⚙️ Google Sheet</h3>
+          <h3 className="serif">Google Sheet</h3>
           <p><b>Đơn hàng:</b> {settings?.sheet?.label}</p>
           <p><b>Mặt hàng:</b> {settings?.products?.label}</p>
           <p><b>Ảnh sản phẩm:</b> {settings?.cloudinary?.label || '…'}</p>

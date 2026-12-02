@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Góc Quả">
+  <!-- Góc Quả — dấu góc (góc quán) ôm lấy một quả. Nét vàng đậm #755c26, quả vàng #a9853e, lá xanh dịu #5b8a5a. -->
+  <path d="M46 14 H24 Q16 14 16 22 V46" fill="none" stroke="#755c26" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="40" cy="42" r="13" fill="#a9853e"/>
+  <circle cx="35" cy="37" r="3" fill="#fffdf7" opacity="0.35"/>
+  <path d="M40 29 C48 24 50 16 47 12 C40 15 38 22 40 29 Z" fill="#5b8a5a"/>
+</svg>
