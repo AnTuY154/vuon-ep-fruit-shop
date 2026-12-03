@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
-import { Playfair_Display, Be_Vietnam_Pro } from 'next/font/google';
+import { Playfair_Display, Be_Vietnam_Pro, Dancing_Script } from 'next/font/google';
 import './globals.css';
 
 // Sang trọng: serif Playfair cho tiêu đề. Gần gũi: Be Vietnam Pro — chữ Việt rõ, ấm, dễ đọc.
-const display = Playfair_Display({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700'], variable: '--font-display' });
+const display = Playfair_Display({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-display' });
+const script = Dancing_Script({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700'], variable: '--font-script' });
 const body = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-body' });
 
 const SITE_URL = 'https://vuon-ep-fruit-shop-git-main-tuan4.vercel.app';
 const SITE_NAME = 'Góc Quả';
 const SITE_DESC =
-  'Góc Quả — 30 năm kinh nghiệm chọn quả cho mâm cúng, giỏ quà, dịp quan trọng: xoài cát Hòa Lộc, bưởi da xanh, dâu tây Đà Lạt… Tươi ngon, trang trọng, giao trong ngày.';
+  'Góc Quả — nhà vườn gia đình, trái cây tươi mỗi ngày: xoài cát Hòa Lộc, bưởi da xanh, dâu tây Đà Lạt… Đặt online, giao theo ngày bạn chọn.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -21,9 +22,8 @@ export const metadata: Metadata = {
     'xoài cát Hòa Lộc',
     'bưởi da xanh',
     'dâu tây Đà Lạt',
-    'mâm cúng',
-    'mâm ngũ quả',
-    'mâm lễ cúng tổ tiên',
+    'nhà vườn gia đình',
+    'trái cây tươi mỗi ngày',
     'mua trái cây online',
     'giỏ quà trái cây',
     'Góc Quả',
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">
-      <body className={`${display.variable} ${body.variable}`}>{children}</body>
+      <body className={`${display.variable} ${body.variable} ${script.variable}`}>{children}</body>
     </html>
   );
 }
