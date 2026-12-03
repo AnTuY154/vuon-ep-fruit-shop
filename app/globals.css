@@ -67,7 +67,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .card{background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--gold-line);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .25s ease-out}
 .card:hover{transform:translateY(-3px)}
 .card{cursor:pointer}
-.card-img{height:190px;position:relative;background:linear-gradient(135deg,#f6ecd4,#efe6cf);overflow:hidden;display:block;width:100%;padding:0;border:0;text-align:left;font:inherit}
+.card-img{height:220px;position:relative;background:linear-gradient(135deg,#f6ecd4,#efe6cf);overflow:hidden;display:block;width:100%;padding:0;border:0;text-align:left;font:inherit}
 .card-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease-out}
 .card:hover .card-img img{transform:scale(1.03)}
 .img-ph{width:100%;height:100%;display:grid;place-items:center;padding:20px;text-align:center}
@@ -86,6 +86,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .old{color:var(--muted);text-decoration:line-through;font-size:14px}
 .unit-pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pill-unit{padding:10px 0;border-radius:10px;border:1.5px solid var(--gold);background:transparent;font-weight:700;font-size:15px;color:var(--ink);transition:background .2s ease-out,border-color .2s ease-out,color .2s ease-out}
+.pill-unit:disabled{opacity:.45;cursor:not-allowed}
 .pill-unit.active{background:var(--gold-dark);border-color:var(--gold-dark);color:#fff}
 .qty{display:flex;align-items:center;gap:10px}
 .qty button{width:36px;height:36px;border-radius:50%;background:var(--gold-soft);color:var(--gold-dark);font-size:18px;font-weight:800}
@@ -107,7 +108,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .footer{border-top:1px solid var(--line);margin-top:10px;padding:24px 0;color:var(--muted)}
 /* Phong cách 21 "Tiệm gia đình" (chốt 03/12): chữ thương hiệu lớn vàng + cành lá, ô tìm kiếm
    pill luôn hiện, giấy note cảm ơn dán băng keo, thẻ tên nghiêng + giá đậm + pill kg/quả +
-   nút vàng Thêm vào giỏ, bottom nav nổi 3 mục (Trang chủ / Đơn hàng / Tài khoản). */
+   nút vàng Thêm vào giỏ, bottom nav nổi 3 mục (Trang chủ / Đơn hàng / Tài khoản).
+   Sửa card 03/12 (Anh: card chưa giống ảnh): ảnh cao hơn, tên/giá to hơn, pill kg/quả
+   luôn hiện (pill "quả" mờ đi khi món chưa có giá/quả — sáng lên khi Anh điền cột Q),
+   bỏ nhãn khỏi thẻ (chuyển vào modal), nút Thêm vào giỏ cao hơn. */
 .brand-head{padding:26px 0 4px;text-align:center}
 .brand-head-in{position:relative}
 .wordmark-row{display:flex;align-items:center;justify-content:center;gap:14px}
@@ -135,4 +139,4 @@ th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);font
 th{background:var(--gold-soft)}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--gold-soft);color:var(--gold-dark)}
 .pill.warn{background:#fdf0d5;color:#8a6d00}
-@media(max-width:640px){.topbar-in{gap:10px}.logo{font-size:22px}.sec-head{margin:14px 0 12px}.sec-head h1{font-size:18px}.sec-head .lotus svg{width:20px;height:20px}.sec-head .see-all{font-size:14px}.grid{grid-template-columns:repeat(2,1fr);gap:12px}.card-img{height:140px}.card-body{padding:12px 10px 14px;gap:5px}.card-body h3{font-size:16px}.price{font-size:15px}.hero-cap{padding:12px 16px 14px}.hero-cap .hero-sub{font-size:12px}.mam-box h2{font-size:20px}.mam-box{padding:18px 14px}.brand-cart{display:none}.note p{font-size:22px}.tagline{font-size:12px}.card-body .btn{font-size:13px}}
+@media(max-width:640px){.topbar-in{gap:10px}.logo{font-size:22px}.sec-head{margin:14px 0 12px}.sec-head h1{font-size:18px}.sec-head .lotus svg{width:20px;height:20px}.sec-head .see-all{font-size:14px}.grid{grid-template-columns:repeat(2,1fr);gap:12px}.card-img{height:170px}.card-body{padding:14px 12px 16px;gap:8px}.card-body h3{font-size:18px}.price{font-size:19px}.hero-cap{padding:12px 16px 14px}.hero-cap .hero-sub{font-size:12px}.mam-box h2{font-size:20px}.mam-box{padding:18px 14px}.brand-cart{display:none}.note p{font-size:22px}.tagline{font-size:12px}.card-body .btn{font-size:13px}}

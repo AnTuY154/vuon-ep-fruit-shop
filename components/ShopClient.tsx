@@ -14,8 +14,10 @@ const SHIP = 20000;
  * - Header: chữ thương hiệu lớn vàng + cành lá hai bên; ô tìm kiếm pill luôn hiện; giấy note
  *   cảm ơn dán băng keo + tagline nhà vườn gia đình (không bịa "giao trong ngày" — ghi đúng
  *   "giao theo ngày bạn chọn" vì khách được chọn ngày giao khi đặt hàng).
- * - Thẻ: tên nghiêng serif, giá đậm (theo đơn vị đang chọn), dòng xuất xứ + tồn kho giữ lại,
- *   pill kg/quả (chỉ hiện "quả" khi món có giá/quả trong Sheet), nút vàng "Thêm vào giỏ".
+ * - Thẻ: ảnh cao, tên nghiêng serif to, giá đậm to (theo đơn vị đang chọn), dòng xuất xứ +
+ *   tồn kho giữ lại, pill kg/quả luôn hiện (pill "quả" mờ khi món chưa có giá/quả trong
+ *   Sheet — sáng lên ngay khi Anh điền cột Q, không cần sửa code), không có nhãn trên thẻ
+ *   (nhãn chuyển vào modal), nút vàng "Thêm vào giỏ" cao, vừa 1 dòng.
  * - Nút "Thêm vào giỏ" mở modal để khách chọn số lượng rồi mới thêm (theo yêu cầu của Anh);
  *   đơn vị đã chọn trên thẻ được giữ sang modal. Bấm cả thẻ cũng mở modal.
  * - Không còn hero mâm lễ, khung mâm lễ, tiêu đề mục, lọc danh mục (chỉ 5 món — tìm kiếm đủ).
@@ -147,7 +149,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             return (
             <article className="card" key={p.id} onClick={() => { if (p.stock !== 0) openDetail(p); }} onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && p.stock !== 0) { e.preventDefault(); openDetail(p); } }} tabIndex={p.stock === 0 ? -1 : 0} role="button" aria-label={`Xem chi tiết ${p.name}`}>
               <div className="card-img">
-                {p.tag && <span className="badge">{p.tag}</span>}
                 {img ? <img src={optimizeUrl(img, 600)} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   : <span className="img-ph"><span>{p.name}</span></span>}
               </div>
@@ -155,13 +156,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 <h3>{p.name}</h3>
                 <div className="price-row"><span className="price serif">{formatVND(unitPrice(p, sel))}</span></div>
                 {p.stock === 0 ? <div className="card-info">Hết hàng</div> : <div className="card-info">{p.origin} · Còn {p.stock} {p.unit}</div>}
-                {hasFruitOption(p) && (
-                  <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${p.name}`}>
-                    <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: p.unit })); }}>{p.unit}</button>
-                    <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: 'quả' })); }}>quả</button>
-                  </div>
-                )}
-                <button type="button" className="btn btn-sm" style={{ width: '100%' }} onClick={(e) => { e.stopPropagation(); if (p.stock !== 0) openDetail(p); }} disabled={p.stock === 0}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> {p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
+                <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${p.name}`}>
+                  <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: p.unit })); }}>{p.unit}</button>
+                  <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} disabled={!p.pricePerFruit} title={p.pricePerFruit ? 'Mua theo quả' : 'Chưa có giá/quả — shop cập nhật sau'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: 'quả' })); }}>quả</button>
+                </div>
+                <button type="button" className="btn" style={{ width: '100%' }} onClick={(e) => { e.stopPropagation(); if (p.stock !== 0) openDetail(p); }} disabled={p.stock === 0}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> {p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
               </div>
             </article>
             );
@@ -191,6 +190,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               ))}</div>}
             </div>) : (<div className="img-ph big"><span>{detail.name}</span></div>); })()}
             <h2 className="serif" style={{ margin: '10px 0 4px' }}>{detail.name}</h2>
+            {detail.tag && <div><span className="badge" style={{ position: 'static', display: 'inline-block', marginBottom: 8 }}>{detail.tag}</span></div>}
             <p className="meta">{detail.origin} · Mùa {detail.season} · ★ {detail.rating} · Còn {detail.stock} {detail.unit}</p>
             <p>{detail.desc}</p>
             <p className="price">{formatVND(unitPrice(detail, detailUnit))} <span className="per">/{detailUnit}</span> {detail.oldPrice && detailUnit === detail.unit ? <span className="old">{formatVND(detail.oldPrice)}</span> : null}</p>
