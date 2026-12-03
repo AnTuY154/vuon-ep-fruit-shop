@@ -87,7 +87,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     q.trim() === '' || (p.name + p.origin + p.desc).toLowerCase().includes(q.toLowerCase()));
 
   // Giá theo đơn vị khách chọn: "quả" chỉ khi món đó có giá/quả.
-  const hasFruitOption = (p: Product) => !!p.pricePerFruit && p.unit !== 'quả';
   const unitPrice = (p: Product, unit: string) => (unit === 'quả' && p.pricePerFruit ? p.pricePerFruit : p.price);
 
   const cartItems = Object.entries(cart).map(([key, qty]) => {
@@ -194,12 +193,10 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             <p className="meta">{detail.origin} · Mùa {detail.season} · ★ {detail.rating} · Còn {detail.stock} {detail.unit}</p>
             <p>{detail.desc}</p>
             <p className="price">{formatVND(unitPrice(detail, detailUnit))} <span className="per">/{detailUnit}</span> {detail.oldPrice && detailUnit === detail.unit ? <span className="old">{formatVND(detail.oldPrice)}</span> : null}</p>
-            {hasFruitOption(detail) && (
-              <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${detail.name}`}>
-                <button type="button" className={detailUnit === detail.unit ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === detail.unit} onClick={() => { setDetailUnit(detail.unit); setDetailQty(1); }}>{detail.unit}</button>
-                <button type="button" className={detailUnit === 'quả' ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === 'quả'} onClick={() => { setDetailUnit('quả'); setDetailQty(1); }}>quả</button>
-              </div>
-            )}
+            <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${detail.name}`}>
+              <button type="button" className={detailUnit === detail.unit ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === detail.unit} onClick={() => { setDetailUnit(detail.unit); setDetailQty(1); }}>{detail.unit}</button>
+              <button type="button" className={detailUnit === 'quả' ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === 'quả'} disabled={!detail.pricePerFruit} title={detail.pricePerFruit ? 'Mua theo quả' : 'Chưa có giá/quả — shop cập nhật sau'} onClick={() => { setDetailUnit('quả'); setDetailQty(1); }}>quả</button>
+            </div>
             <div className="qty"><button onClick={() => setDetailQty(Math.max(1, detailQty - 1))}>−</button><b>{detailQty} {detailUnit}</b><button onClick={() => setDetailQty(Math.min(detailMaxQty, detailQty + 1))}>＋</button>
               <span style={{ marginLeft: 'auto', fontWeight: 800 }}>{formatVND(unitPrice(detail, detailUnit) * detailQty)}</span></div>
             <button className="btn" style={{ width: '100%', marginTop: 16 }} onClick={() => { add(detail.id, detailUnit, detailQty); setDetail(null); setCartOpen(true); }}>Thêm {detailQty} {detailUnit} vào giỏ</button>
