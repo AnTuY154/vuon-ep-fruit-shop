@@ -14,10 +14,11 @@ const SHIP = 20000;
  * - Header: chữ thương hiệu lớn vàng + cành lá hai bên; ô tìm kiếm pill luôn hiện; giấy note
  *   cảm ơn dán băng keo + tagline nhà vườn gia đình (không bịa "giao trong ngày" — ghi đúng
  *   "giao theo ngày bạn chọn" vì khách được chọn ngày giao khi đặt hàng).
- * - Thẻ: ảnh cao, tên nghiêng serif to, giá đậm to (theo đơn vị đang chọn), dòng xuất xứ +
- *   tồn kho giữ lại, pill kg/quả luôn hiện (pill "quả" mờ khi món chưa có giá/quả trong
- *   Sheet — sáng lên ngay khi Anh điền cột Q, không cần sửa code), không có nhãn trên thẻ
- *   (nhãn chuyển vào modal), nút vàng "Thêm vào giỏ" cao, vừa 1 dòng.
+ * - Thẻ (soi pixel theo ảnh Anh gửi 03/12): ảnh cao, tên nghiêng serif #7a5a28, giá đậm
+ *   #6b4a1f (theo đơn vị đang chọn), KHÔNG có dòng xuất xứ/tồn kho trên thẻ — thông tin
+ *   đó còn trong modal khi bấm vào thẻ. Pill kg/quả luôn hiện (pill "quả" mờ khi món chưa
+ *   có giá/quả trong Sheet — sáng lên ngay khi Anh điền cột Q), không có nhãn trên thẻ
+ *   (nhãn chuyển vào modal), nút vàng #c9a24a bo 12px, vừa 1 dòng.
  * - Nút "Thêm vào giỏ" mở modal để khách chọn số lượng rồi mới thêm (theo yêu cầu của Anh);
  *   đơn vị đã chọn trên thẻ được giữ sang modal. Bấm cả thẻ cũng mở modal.
  * - Không còn hero mâm lễ, khung mâm lễ, tiêu đề mục, lọc danh mục (chỉ 5 món — tìm kiếm đủ).
@@ -35,7 +36,7 @@ function parseKey(k: string): [string, string | null] {
 // Cành lá trang trí hai bên chữ thương hiệu (phong cách 21).
 const Sprig = ({ flip }: { flip?: boolean }) => (
   <span className="sprig" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
-    <svg width="30" height="46" viewBox="0 0 34 52" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+    <svg width="26" height="40" viewBox="0 0 34 52" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
       <path d="M17 50 C15 38 15 24 17 8" />
       <path d="M17 40 C12 38 8 34 7 29 C12 30 15 34 17 40" />
       <path d="M17 40 C22 38 26 34 27 29 C22 30 19 34 17 40" />
@@ -137,7 +138,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       <main className="container">
         <h1 className="sr-only">Trái cây tươi theo mùa</h1>
         <div className="search-pill">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm trái cây, đặc sản nhà vườn…" aria-label="Tìm trái cây" />
         </div>
         <aside className="note" aria-label="Lời cảm ơn"><p>Cảm ơn khách quen —<br />cảm ơn bạn đã ủng hộ vườn nhà em!</p></aside>
@@ -155,7 +156,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               <div className="card-body">
                 <h3>{p.name}</h3>
                 <div className="price-row"><span className="price serif">{formatVND(unitPrice(p, sel))}</span></div>
-                {p.stock === 0 ? <div className="card-info">Hết hàng</div> : <div className="card-info">{p.origin} · Còn {p.stock} {p.unit}</div>}
                 <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${p.name}`}>
                   <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: p.unit })); }}>{p.unit}</button>
                   <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} disabled={!p.pricePerFruit} title={p.pricePerFruit ? 'Mua theo quả' : 'Chưa có giá/quả — shop cập nhật sau'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: 'quả' })); }}>quả</button>

@@ -14,9 +14,9 @@
    đồng đều, khôi phục dòng xuất xứ + tồn kho trên thẻ, banner/tiêu đề vừa 1 màn hình.
    Phong cách 21 "Tiệm gia đình" (Anh gửi ảnh 03/12): xem ghi chú cuối file — header chữ lớn,
    ô tìm kiếm pill, giấy note, thẻ tên nghiêng + pill kg/quả + nút vàng, nav nổi 3 mục. */
-:root{--canvas:#f7ecd2;--card:#fffaf0;--ink:#4a3418;--muted:#6f5f45;--gold:#c49a3f;--gold-deep:#8a6a2a;--gold-dark:#755c26;--gold-soft:#f3e8cd;--gold-line:#e8d5a8;--line:#e9d9b4;--white:#fff;--radius:20px;--shadow:0 10px 30px rgba(90,70,30,.08)}
+:root{--canvas:#f6eeda;--card:#fffdf4;--ink:#4a3418;--muted:#6f5f45;--gold:#c49a3f;--gold-btn:#c9a24a;--gold-deep:#8a6a2a;--gold-dark:#755c26;--gold-soft:#f3e8cd;--gold-line:#e8d5a8;--line:#e9d9b4;--white:#fff;--radius:20px;--shadow:0 10px 30px rgba(90,70,30,.08)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-body),system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
+body{margin:0;background-color:var(--canvas);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"),radial-gradient(120% 90% at 50% 0%,#faf3e3 0%,#f6eeda 55%,#f1e4c6 100%);color:var(--ink);font-family:var(--font-body),system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
 h1,h2,h3,.serif{font-family:var(--font-display),Georgia,"Times New Roman",serif;letter-spacing:-.01em}
 a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer;border:0}
@@ -63,31 +63,32 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
 .chip{padding:9px 16px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-weight:600;font-size:14px}
 .chip.active{background:var(--gold-dark);color:#fff;border-color:var(--gold-dark)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px;padding-bottom:28px}
-.card{background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--gold-line);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .25s ease-out}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px;margin-top:26px;padding-bottom:28px}
+.card{background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid #dcc48f;box-shadow:0 2px 4px rgba(120,90,40,.05),0 12px 32px rgba(120,90,40,.13);display:flex;flex-direction:column;transition:transform .25s ease-out}
 .card:hover{transform:translateY(-3px)}
 .card{cursor:pointer}
-.card-img{height:220px;position:relative;background:linear-gradient(135deg,#f6ecd4,#efe6cf);overflow:hidden;display:block;width:100%;padding:0;border:0;text-align:left;font:inherit}
+.card-img{height:240px;position:relative;background:linear-gradient(135deg,#f6ecd4,#efe6cf);overflow:hidden;display:block;width:100%;padding:0;border:0;text-align:left;font:inherit}
 .card-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease-out}
 .card:hover .card-img img{transform:scale(1.03)}
 .img-ph{width:100%;height:100%;display:grid;place-items:center;padding:20px;text-align:center}
 .img-ph span{font-family:var(--font-display),Georgia,serif;font-size:20px;color:var(--gold-dark)}
 .img-ph.big{height:220px;border-radius:16px;background:linear-gradient(135deg,#f6ecd4,#efe6cf)}
 .badge{position:absolute;top:12px;right:12px;z-index:2;background:var(--gold-soft);color:var(--gold-dark);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--gold-line)}
-.card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1;text-align:center;align-items:center}
-.card-body h3{margin:0;font-size:20px;font-weight:600;font-style:italic}
+.card-body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:10px;flex:1;text-align:center;align-items:center}
+.card-body h3{margin:0;font-size:20px;font-weight:600;font-style:italic;color:#7a5a28}
+.card-body .btn{border-radius:12px;background:var(--gold-btn)}
 .meta{color:var(--muted);font-size:13.5px}
 .meta.desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
 .price-row{display:flex;align-items:baseline;justify-content:center;gap:10px}
 .card-info{font-size:12px;color:var(--muted);margin-top:auto}
-.price{font-size:21px;font-weight:800;color:var(--gold-dark);white-space:nowrap}
+.price{font-size:23px;font-weight:800;color:#6b4a1f;white-space:nowrap}
 .old{white-space:nowrap}
 .price .per{font-size:13px;font-weight:600;color:var(--muted)}
 .old{color:var(--muted);text-decoration:line-through;font-size:14px}
 .unit-pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pill-unit{padding:10px 0;border-radius:10px;border:1.5px solid var(--gold);background:transparent;font-weight:700;font-size:15px;color:var(--ink);transition:background .2s ease-out,border-color .2s ease-out,color .2s ease-out}
+.pill-unit{padding:10px 0;border-radius:10px;border:1.5px solid var(--gold);background:#fffdf4;font-weight:700;font-size:15px;color:var(--ink);transition:background .2s ease-out,border-color .2s ease-out,color .2s ease-out}
 .pill-unit:disabled{opacity:.45;cursor:not-allowed}
-.pill-unit.active{background:var(--gold-dark);border-color:var(--gold-dark);color:#fff}
+.pill-unit.active{background:var(--gold-btn);border-color:var(--gold-btn);color:#fff}
 .qty{display:flex;align-items:center;gap:10px}
 .qty button{width:36px;height:36px;border-radius:50%;background:var(--gold-soft);color:var(--gold-dark);font-size:18px;font-weight:800}
 .drawer{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end}
@@ -111,27 +112,32 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
    nút vàng Thêm vào giỏ, bottom nav nổi 3 mục (Trang chủ / Đơn hàng / Tài khoản).
    Sửa card 03/12 (Anh: card chưa giống ảnh): ảnh cao hơn, tên/giá to hơn, pill kg/quả
    luôn hiện (pill "quả" mờ đi khi món chưa có giá/quả — sáng lên khi Anh điền cột Q),
-   bỏ nhãn khỏi thẻ (chuyển vào modal), nút Thêm vào giỏ cao hơn. */
-.brand-head{padding:26px 0 4px;text-align:center}
+   bỏ nhãn khỏi thẻ (chuyển vào modal), nút Thêm vào giỏ cao hơn.
+   Soi pixel theo ảnh 03/12 14:26: nền giấy kem có vân + radial sáng giữa, chữ GÓC QUẢ
+   48px giãn .06em màu #9d7c2c, cành lá tách ra 2 mép, note hẹp 340px băng keo 72px,
+   tagline 11px 1 dòng, card viền #dcc48f + bóng ấm, ảnh 180px, tên #7a5a28 20px,
+   giá #6b4a1f 22px, pill nền #fffdf4 + pill chọn #c9a24a, nút vàng #c9a24a bo 12px,
+   bỏ dòng xuất xứ/tồn kho khỏi thẻ (thông tin còn trong modal), nav nổi bo 28px. */
+.brand-head{padding:40px 0 4px;text-align:center}
 .brand-head-in{position:relative}
-.wordmark-row{display:flex;align-items:center;justify-content:center;gap:14px}
-.wordmark{font-size:clamp(44px,9vw,72px);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-deep);text-decoration:none;line-height:1.1}
+.wordmark-row{display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+.wordmark{font-size:clamp(48px,12.5vw,72px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9d7c2c;text-decoration:none;line-height:1.1}
 .sprig{color:var(--gold);flex:none;display:grid;place-items:center}
 .brand-cart{position:absolute;right:0;top:50%;transform:translateY(-50%)}
-.search-pill{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--gold);border-radius:999px;padding:12px 18px;max-width:720px;margin:16px auto 0;color:var(--muted)}
-.search-pill input{flex:1;border:0;outline:none;background:transparent;font:inherit;color:var(--ink);min-width:0}
-.search-pill input::placeholder{color:var(--muted)}
-.note{position:relative;background:#fbf3dd;border:1px solid #e8d9b0;border-radius:6px;max-width:540px;margin:26px auto 0;padding:20px 22px 16px;transform:rotate(-1.2deg);box-shadow:0 4px 14px rgba(90,70,30,.12);text-align:center}
-.note::before{content:"";position:absolute;top:-12px;left:50%;transform:translateX(-50%) rotate(-3deg);width:110px;height:26px;background:rgba(210,190,140,.55);border-left:1px dashed rgba(255,255,255,.7);border-right:1px dashed rgba(255,255,255,.7);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.note p{font-family:var(--font-script);font-size:26px;font-weight:600;color:#6b4a1f;margin:0;line-height:1.4}
-.tagline{text-align:center;color:var(--muted);font-size:14px;margin:16px 0 0}
+.search-pill{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid #c9a86a;border-radius:999px;padding:11px 22px;max-width:720px;margin:16px auto 0;color:#8a6f45}
+.search-pill input{flex:1;border:0;outline:none;background:transparent;font-size:16px;color:var(--ink);min-width:0;padding:0}
+.search-pill input::placeholder{color:#a08c64}
+.note{position:relative;background:#fbf3dd;border:1px solid #e8d9b0;border-radius:6px;max-width:340px;margin:26px auto 0;padding:18px 20px 14px;transform:rotate(-1.5deg);box-shadow:0 4px 14px rgba(90,70,30,.12);text-align:center}
+.note::before{content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%) rotate(-3deg);width:72px;height:18px;background:rgba(210,190,140,.55);border-left:1px dashed rgba(255,255,255,.7);border-right:1px dashed rgba(255,255,255,.7);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.note p{font-family:var(--font-script);font-size:24px;font-weight:600;color:#6b4a1f;margin:0;line-height:1.4}
+.tagline{text-align:center;color:#8a6f45;font-size:13px;margin:16px 0 0;white-space:nowrap}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .bottomnav{display:none}
-@media(max-width:640px){.bottomnav{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:var(--card);border:1px solid var(--gold-line);border-radius:26px;box-shadow:0 8px 24px rgba(90,70,30,.16);padding:8px 6px calc(8px + env(safe-area-inset-bottom));justify-content:space-around}
+@media(max-width:640px){.bottomnav{display:flex;position:fixed;left:14px;right:14px;bottom:14px;z-index:50;background:var(--card);border:1px solid var(--gold-line);border-radius:28px;box-shadow:0 8px 24px rgba(90,70,30,.16);padding:10px 6px calc(10px + env(safe-area-inset-bottom));justify-content:space-around}
 .bottomnav a,.bottomnav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--muted);background:none;border:0;padding:4px 12px;position:relative;text-decoration:none}
 .bottomnav a.active{color:var(--gold-dark)}
 .bottomnav a.active span,.bottomnav button.active span{border-bottom:2px solid var(--gold-dark);padding-bottom:1px}
-.bottomnav svg{width:24px;height:24px}
+.bottomnav svg{width:26px;height:26px}
 body{padding-bottom:96px}}
 .footer a{text-decoration:underline}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden}
@@ -139,4 +145,4 @@ th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);font
 th{background:var(--gold-soft)}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--gold-soft);color:var(--gold-dark)}
 .pill.warn{background:#fdf0d5;color:#8a6d00}
-@media(max-width:640px){.topbar-in{gap:10px}.logo{font-size:22px}.sec-head{margin:14px 0 12px}.sec-head h1{font-size:18px}.sec-head .lotus svg{width:20px;height:20px}.sec-head .see-all{font-size:14px}.grid{grid-template-columns:repeat(2,1fr);gap:12px}.card-img{height:170px}.card-body{padding:14px 12px 16px;gap:8px}.card-body h3{font-size:18px}.price{font-size:19px}.hero-cap{padding:12px 16px 14px}.hero-cap .hero-sub{font-size:12px}.mam-box h2{font-size:20px}.mam-box{padding:18px 14px}.brand-cart{display:none}.note p{font-size:22px}.tagline{font-size:12px}.card-body .btn{font-size:13px}}
+@media(max-width:640px){.topbar-in{gap:10px}.logo{font-size:22px}.sec-head{margin:14px 0 12px}.sec-head h1{font-size:18px}.sec-head .lotus svg{width:20px;height:20px}.sec-head .see-all{font-size:14px}.grid{grid-template-columns:repeat(2,1fr);gap:16px}.card-img{height:190px}.card-body{padding:16px 10px 18px;gap:10px}.card-body h3{font-size:18px}.price{font-size:22px}.hero-cap{padding:12px 16px 14px}.hero-cap .hero-sub{font-size:12px}.mam-box h2{font-size:20px}.mam-box{padding:18px 14px}.brand-cart{display:none}.note p{font-size:20px}.tagline{font-size:10px}.card-body .btn{font-size:15px}}
