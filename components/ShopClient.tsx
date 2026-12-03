@@ -148,19 +148,19 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             const sel = chosenUnit(p);
             const img = p.images?.[0] || p.image;
             return (
-            <article className="card" key={p.id} onClick={() => { if (p.stock !== 0) openDetail(p); }} onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && p.stock !== 0) { e.preventDefault(); openDetail(p); } }} tabIndex={p.stock === 0 ? -1 : 0} role="button" aria-label={`Xem chi tiết ${p.name}`}>
-              <div className="card-img">
+            <article className="card" key={p.id}>
+              <button type="button" className="card-img" onClick={() => { if (p.stock !== 0) openDetail(p); }} disabled={p.stock === 0} aria-label={`Xem chi tiết ${p.name}`}>
                 {img ? <img src={optimizeUrl(img, 600)} alt={p.name} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   : <span className="img-ph"><span>{p.name}</span></span>}
-              </div>
+              </button>
               <div className="card-body">
                 <h3>{p.name}</h3>
                 <div className="price-row"><span className="price serif">{formatVND(unitPrice(p, sel))}</span></div>
                 <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${p.name}`}>
-                  <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: p.unit })); }}>{p.unit}</button>
-                  <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} disabled={!p.pricePerFruit} title={p.pricePerFruit ? 'Mua theo quả' : 'Chưa có giá/quả — shop cập nhật sau'} onClick={(e) => { e.stopPropagation(); setSelUnit((s) => ({ ...s, [p.id]: 'quả' })); }}>quả</button>
+                  <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} aria-pressed={sel === p.unit} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: p.unit }))}>{p.unit}</button>
+                  <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} aria-pressed={sel === 'quả'} disabled={!p.pricePerFruit} title={p.pricePerFruit ? 'Mua theo quả' : 'Chưa có giá/quả — shop cập nhật sau'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: 'quả' }))}>quả</button>
                 </div>
-                <button type="button" className="btn" style={{ width: '100%' }} onClick={(e) => { e.stopPropagation(); if (p.stock !== 0) openDetail(p); }} disabled={p.stock === 0}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> {p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
+                <button type="button" className="btn" style={{ width: '100%' }} onClick={() => { if (p.stock !== 0) openDetail(p); }} disabled={p.stock === 0}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> {p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
               </div>
             </article>
             );
@@ -196,8 +196,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             <p className="price">{formatVND(unitPrice(detail, detailUnit))} <span className="per">/{detailUnit}</span> {detail.oldPrice && detailUnit === detail.unit ? <span className="old">{formatVND(detail.oldPrice)}</span> : null}</p>
             {hasFruitOption(detail) && (
               <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${detail.name}`}>
-                <button type="button" className={detailUnit === detail.unit ? 'pill-unit active' : 'pill-unit'} onClick={() => { setDetailUnit(detail.unit); setDetailQty(1); }}>{detail.unit}</button>
-                <button type="button" className={detailUnit === 'quả' ? 'pill-unit active' : 'pill-unit'} onClick={() => { setDetailUnit('quả'); setDetailQty(1); }}>quả</button>
+                <button type="button" className={detailUnit === detail.unit ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === detail.unit} onClick={() => { setDetailUnit(detail.unit); setDetailQty(1); }}>{detail.unit}</button>
+                <button type="button" className={detailUnit === 'quả' ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === 'quả'} onClick={() => { setDetailUnit('quả'); setDetailQty(1); }}>quả</button>
               </div>
             )}
             <div className="qty"><button onClick={() => setDetailQty(Math.max(1, detailQty - 1))}>−</button><b>{detailQty} {detailUnit}</b><button onClick={() => setDetailQty(Math.min(detailMaxQty, detailQty + 1))}>＋</button>
