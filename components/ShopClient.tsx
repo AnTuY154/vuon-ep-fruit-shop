@@ -58,6 +58,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [detail, setDetail] = useState<Product | null>(null);
   const [detailImg, setDetailImg] = useState(0);
+  const [detailImgFailed, setDetailImgFailed] = useState(false);
   const [detailQty, setDetailQty] = useState(1);
   const [detailUnit, setDetailUnit] = useState('');
   const [form, setForm] = useState({ customerName: '', phone: '', address: '', deliveryDate: '', paymentMethod: 'COD' as 'COD' | 'Chuyển khoản' | 'SePay QR', note: '' });
@@ -82,6 +83,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [success, checkoutOpen, cartOpen, detail]);
+  useEffect(() => { const locked = !!(detail || cartOpen || checkoutOpen || success); document.body.style.overflow = locked ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [detail, cartOpen, checkoutOpen, success]);
 
   const filtered = products.filter((p) =>
     q.trim() === '' || (p.name + p.origin + p.desc).toLowerCase().includes(q.toLowerCase()));
@@ -108,7 +110,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
   }
   const chosenUnit = (p: Product) => selUnit[p.id] || p.unit;
-  function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailUnit(chosenUnit(p)); }
+  function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailImgFailed(false); setDetailUnit(chosenUnit(p)); }
   async function submitOrder(e: React.FormEvent) {
     e.preventDefault(); setError(''); setSubmitting(true);
     try {
@@ -138,7 +140,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         <h1 className="sr-only">Trái cây tươi theo mùa</h1>
         <div className="search-pill">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm trái cây, đặc sản nhà vườn…" aria-label="Tìm trái cây" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm xoài, cam, dưa hấu…" aria-label="Tìm trái cây" />
         </div>
         <aside className="note" aria-label="Lời cảm ơn"><p>Cảm ơn khách quen —<br />cảm ơn bạn đã ủng hộ vườn nhà em!</p></aside>
         <p className="tagline">Nhà vườn gia đình • Trái cây tươi mỗi ngày • Giao theo ngày bạn chọn</p>
@@ -183,11 +185,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <div className="modal-card">
             <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setDetail(null)}>Đóng</button>
             {(() => { const dImgs = (detail.images?.length ? detail.images : detail.image ? [detail.image] : []); return dImgs.length ? (<div>
-              <img className="modal-img" src={optimizeUrl(dImgs[Math.min(detailImg, dImgs.length - 1)], 800)} alt={detail.name} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+              {dImgs.length > 0 && !detailImgFailed ? <img className="modal-img" src={optimizeUrl(dImgs[Math.min(detailImg, dImgs.length - 1)], 800)} alt={detail.name} onError={() => setDetailImgFailed(true)} /> : <div className="img-ph big"><span className="ph-emoji" role="img" aria-label={detail.name}>{detail.emoji || '🍎'}</span></div>}
               {dImgs.length > 1 && <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>{dImgs.map((u, i) => (
                 <button key={i} type="button" onClick={() => setDetailImg(i)} aria-label={`Xem ảnh ${i + 1} của ${detail.name}`} aria-pressed={i === detailImg} style={{ width: 64, height: 64, padding: 0, borderRadius: 10, overflow: 'hidden', cursor: 'pointer', border: i === detailImg ? '2px solid var(--gold)' : '2px solid transparent', opacity: i === detailImg ? 1 : 0.7 }}><img src={optimizeUrl(u, 200)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /></button>
               ))}</div>}
-            </div>) : (<div className="img-ph big"><span>{detail.name}</span></div>); })()}
+            </div>) : (<div className="img-ph big"><span className="ph-emoji" role="img" aria-label={detail.name}>{detail.emoji || '🍎'}</span></div>); })()}
             <h2 className="serif" style={{ margin: '10px 0 4px' }}>{detail.name}</h2>
             {detail.tag && <div><span className="badge" style={{ position: 'static', display: 'inline-block', marginBottom: 8 }}>{detail.tag}</span></div>}
             <p className="meta">{detail.origin} · Mùa {detail.season} · ★ {detail.rating} · Còn {detail.stock} {detail.unit}</p>
@@ -199,7 +201,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             </div>
             <div className="qty"><button onClick={() => setDetailQty(Math.max(1, detailQty - 1))}>−</button><b>{detailQty} {detailUnit}</b><button onClick={() => setDetailQty(Math.min(detailMaxQty, detailQty + 1))}>＋</button>
               <span style={{ marginLeft: 'auto', fontWeight: 800 }}>{formatVND(unitPrice(detail, detailUnit) * detailQty)}</span></div>
-            <button className="btn" style={{ width: '100%', marginTop: 16 }} onClick={() => { add(detail.id, detailUnit, detailQty); setDetail(null); setCartOpen(true); }}>Thêm {detailQty} {detailUnit} vào giỏ</button>
+            <button className="btn" style={{ width: '100%', marginTop: 16 }} onClick={() => { add(detail.id, detailUnit, detailQty); setDetail(null); setCartOpen(true); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> Thêm {detailQty} {detailUnit} vào giỏ</button>
           </div>
         </div>
       )}
@@ -215,7 +217,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 <div className="line-item" key={key}>
                   {thumb ? <img className="thumb" src={optimizeUrl(thumb, 200)} alt={p.name} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     : <span className="thumb-ph">{p.name.charAt(0)}</span>}
-                  <div style={{ flex: 1 }}><b>{p.name}</b><br /><span className="meta">{formatVND(price)} /{unit}</span></div>
+                  <div style={{ flex: 1 }}><b>{p.name}</b><br /><span className="meta">{formatVND(price)} /{unit}</span><br /><button type="button" className="link-remove" onClick={() => setQty(key, 0)} aria-label={`Xóa ${p.name} khỏi giỏ`}>Xóa</button></div>
                   <div className="qty"><button onClick={() => setQty(key, qty - 1)}>−</button><b>{qty}</b><button onClick={() => setQty(key, qty + 1)}>＋</button></div>
                   <b style={{ minWidth: 80, textAlign: 'right' }}>{formatVND(price * qty)}</b>
                 </div>
@@ -236,16 +238,23 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         <div className="modal"><div className="overlay" onClick={() => setCheckoutOpen(false)} />
           <div className="modal-card">
             <h2 className="serif" style={{ marginTop: 0 }}>Thông tin giao hàng</h2>
-            <p className="meta">Các mục * là bắt buộc — đơn sẽ lưu đúng các thông tin này vào Google Sheet.</p>
+            <p className="meta">Các mục * là bắt buộc — đơn hàng sẽ được ghi nhận ngay sau khi bạn gửi.</p>
+            <div className="order-summary" aria-label="Tóm tắt đơn hàng">
+              {cartItems.map(({ p, qty, unit, price, key }) => (
+                <div className="total-row" key={key}><span>{p.name} × {qty} {unit}</span><b>{formatVND(price * qty)}</b></div>
+              ))}
+              <div className="total-row"><span>Tạm tính</span><b>{formatVND(subtotal)}</b></div>
+              <div className="total-row"><span>Phí ship {subtotal >= FREE_SHIP ? '(miễn phí)' : ''}</span><b>{ship === 0 ? 'Miễn phí' : formatVND(ship)}</b></div>
+              <div className="total-row big"><span>Tổng cộng</span><span>{formatVND(subtotal + ship)}</span></div>
+            </div>
             {error && <div className="err">{error}</div>}
             <form onSubmit={submitOrder}>
-              <div className="field"><label>Tên người mua *</label><input value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" required /></div>
-              <div className="field"><label>Số điện thoại *</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" required /></div>
-              <div className="field"><label>Địa chỉ giao hàng *</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Số nhà, đường, phường, quận…" required /></div>
-              <div className="field"><label>Ngày giao mong muốn *</label><input type="date" min={today} value={form.deliveryDate} onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })} required /></div>
+              <div className="field"><label>Tên người mua *</label><input value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" required /></div>
+              <div className="field"><label>Số điện thoại *</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" autoComplete="tel" required /></div>
+              <div className="field"><label>Địa chỉ giao hàng *</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Số nhà, đường, phường, quận…" autoComplete="street-address" required /></div>
+              <div className="field"><label>Ngày giao mong muốn *</label><input type="date" lang="vi" min={today} value={form.deliveryDate} onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })} required /></div>
               <div className="field"><label>Phương thức thanh toán *</label><select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as typeof form.paymentMethod })}><option>COD</option><option>Chuyển khoản</option><option>SePay QR</option></select></div>
               <div className="field"><label>Ghi chú (không bắt buộc)</label><textarea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="VD: Giao buổi chiều, gọi trước 30 phút…" /></div>
-              <div className="total-row big"><span>Tổng thanh toán</span><span>{formatVND(subtotal + ship)}</span></div>
               <p className="meta">Gồm {cartCount} món · Ship {ship === 0 ? 'miễn phí' : formatVND(ship)} · {form.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : 'Đã thanh toán (tạm mặc định thành công)'}</p>
               <button className="btn" style={{ width: '100%' }} disabled={submitting}>{submitting ? 'Đang gửi đơn…' : `Xác nhận đặt hàng — ${formatVND(subtotal + ship)}`}</button>
               <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCheckoutOpen(false)}>Quay lại giỏ</button>
