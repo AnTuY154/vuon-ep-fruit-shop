@@ -48,7 +48,9 @@ export const metadata: Metadata = {
   },
   robots: { index: true, follow: true },
   alternates: { canonical: SITE_URL },
-  icons: { icon: '/logo.svg' },
+  icons: { icon: '/logo.svg', apple: '/og.png' },
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'Góc Quả', statusBarStyle: 'default' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

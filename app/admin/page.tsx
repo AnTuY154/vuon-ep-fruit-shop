@@ -4,12 +4,17 @@ import type { Order, Product } from '@/lib/types';
 import { formatVND } from '@/lib/types';
 import { uploadImage } from '@/lib/cloudinary';
 import AdminDashboard from '@/components/AdminDashboard';
+import { createSupabaseBrowserClient, supabaseConfigured } from '@/lib/supabase/client';
 
 const STATUSES = ['Mới', 'Đang chuẩn bị', 'Đang giao', 'Hoàn thành', 'Đã hủy'];
 
 export default function Admin() {
   const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [newOrderAlert, setNewOrderAlert] = useState('');
+  const [pushMsg, setPushMsg] = useState('');
   const [tab, setTab] = useState<'dashboard' | 'orders' | 'products' | 'settings'>('dashboard');
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -71,6 +76,41 @@ export default function Admin() {
 
   useEffect(() => { fetch('/api/admin/login').then((r) => r.json()).then((d) => { if (d.authed) setAuthed(true); }).catch(() => {}); }, []);
   useEffect(() => { if (!authed) return; loadAll(); }, [authed]);
+  useEffect(() => {
+    if (!authed) return;
+    let knownIds = new Set<string>();
+    let first = true;
+    const notify = (order: any) => {
+      const text = `Đơn mới ${order.id || ''} · ${order.customer_name || order.customerName || 'Khách'} · ${formatVND(Number(order.total || 0))}`;
+      setNewOrderAlert(text);
+      setMsg(text);
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) { const ctx = new AudioCtx(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.frequency.value = 880; gain.gain.value = 0.08; osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.35); }
+      } catch {}
+      if ('Notification' in window && Notification.permission === 'granted') new Notification('Góc Quả có đơn mới', { body: text, icon: '/logo.svg', tag: `order-${order.id}` });
+      loadAll();
+    };
+    const supabase = createSupabaseBrowserClient();
+    let channel: any = null;
+    if (supabase) {
+      channel = supabase.channel('goc-qua-admin-orders')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => notify(payload.new))
+        .subscribe();
+    }
+    const poll = window.setInterval(async () => {
+      try {
+        const d = await fetch('/api/orders').then((r) => r.json());
+        const list = d.orders || [];
+        if (first) { knownIds = new Set(list.map((o: Order) => o.id)); first = false; return; }
+        const fresh = list.filter((o: Order) => !knownIds.has(o.id));
+        knownIds = new Set(list.map((o: Order) => o.id));
+        if (fresh.length) notify(fresh[0]);
+      } catch {}
+    }, 15000);
+    fetch('/api/orders').then((r) => r.json()).then((d) => { knownIds = new Set((d.orders || []).map((o: Order) => o.id)); first = false; }).catch(() => {});
+    return () => { window.clearInterval(poll); if (supabase && channel) supabase.removeChannel(channel); };
+  }, [authed]);
 
   async function loadAll() {
     const [o, p, s, c] = await Promise.all([
@@ -88,6 +128,42 @@ export default function Admin() {
     const d = await res.json().catch(() => ({}));
     if (res.ok) { setPw(''); setMsg(''); setAuthed(true); }
     else setMsg(d.error || 'Đăng nhập thất bại.');
+  }
+  async function loginSupabase(mode: 'in' | 'up') {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { setMsg('Supabase chưa được cấu hình trên web.'); return; }
+    if (!adminEmail.trim() || adminPassword.length < 8) { setMsg('Nhập email admin và mật khẩu tối thiểu 8 ký tự.'); return; }
+    const result = mode === 'in'
+      ? await supabase.auth.signInWithPassword({ email: adminEmail.trim(), password: adminPassword })
+      : await supabase.auth.signUp({ email: adminEmail.trim(), password: adminPassword, options: { emailRedirectTo: `${window.location.origin}/admin` } });
+    if (result.error) { setMsg(result.error.message); return; }
+    setAdminPassword('');
+    if (!result.data.session) { setMsg('Đã tạo tài khoản. Mở email xác nhận rồi đăng nhập lại; sau đó cần cấp quyền admin trong Supabase.'); return; }
+    const res = await fetch('/api/admin/supabase-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessToken: result.data.session.access_token }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { setMsg(d.error || 'Tài khoản chưa có quyền admin.'); return; }
+    setMsg(''); setAuthed(true);
+  }
+  async function enablePush() {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        setPushMsg('Máy/trình duyệt này chưa hỗ trợ Web Push. Trên iPhone: thêm Góc Quả vào Màn hình chính, mở từ biểu tượng đó rồi bật lại.');
+        return;
+      }
+      const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if (!publicKey) { setPushMsg('Server chưa cấu hình khóa thông báo VAPID.'); return; }
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') { setPushMsg('Bạn chưa cấp quyền thông báo cho Góc Quả.'); return; }
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      const key = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(publicKey.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      const supabase = createSupabaseBrowserClient();
+      const accessToken = supabase ? (await supabase.auth.getSession()).data.session?.access_token : null;
+      const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription, accessToken }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'Không lưu được thiết bị nhận thông báo.');
+      setPushMsg('Đã bật thông báo đơn mới trên máy này. Có đơn mới, máy này sẽ nhận push kể cả khi không mở Admin.');
+    } catch (e) { setPushMsg('Chưa bật được thông báo: ' + (e as Error).message); }
   }
   async function updateStatus(id: string, status: string) {
     await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) });
@@ -159,7 +235,16 @@ export default function Admin() {
       <h1 className="serif">Admin — Góc Quả</h1>
       <p className="meta">Chỉ chủ shop vào được. Mật khẩu kiểm tra phía server (biến môi trường <code>ADMIN_PASSWORD</code>).</p>
       {msg && <div className="err">{msg}</div>}
-      <form onSubmit={login}><div className="field"><label>Mật khẩu</label><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></div>
+      {supabaseConfigured() ? <>
+        <div className="field"><label>Email admin Supabase</label><input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} autoComplete="email" /></div>
+        <div className="field"><label>Mật khẩu Supabase</label><input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" /></div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
+          <button type="button" className="btn" onClick={() => loginSupabase('in')}>Đăng nhập Supabase</button>
+          <button type="button" className="btn btn-ghost" onClick={() => loginSupabase('up')}>Tạo tài khoản admin</button>
+        </div>
+        <p className="meta">Hoặc dùng mật khẩu quản lý cũ trong giai đoạn chuyển đổi:</p>
+      </> : null}
+      <form onSubmit={login}><div className="field"><label>Mật khẩu quản lý</label><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
       <button className="btn" style={{ width: '100%' }}>Vào trang quản lý</button></form>
       <p><a href="/">← Về trang bán hàng</a></p>
     </div>
@@ -172,7 +257,7 @@ export default function Admin() {
       <header className="topbar"><div className="container topbar-in">
         <a className="logo serif" href="/"><img src="/logo.svg" alt="Góc Quả" width="34" height="34" />Góc Quả<span>.</span></a><b className="admin-title">Trang quản lý</b>
         <span style={{ flex: 1 }} /><a className="btn btn-ghost btn-sm" href="/">Xem shop</a>
-        <button className="btn btn-ghost btn-sm" onClick={() => { sessionStorage.removeItem('ve-admin'); setAuthed(false); }}>Đăng xuất</button>
+        <button className="btn btn-ghost btn-sm" onClick={async () => { await fetch('/api/admin/login', { method: 'DELETE' }).catch(() => {}); const supabase = createSupabaseBrowserClient(); if (supabase) await supabase.auth.signOut(); setAuthed(false); }}>Đăng xuất</button>
       </div></header>
       <main className="container" style={{ paddingTop: 20 }}>
         <div className="chips">
@@ -181,7 +266,14 @@ export default function Admin() {
           <button className={tab === 'products' ? 'chip active' : 'chip'} onClick={() => setTab('products')}>Mặt hàng</button>
           <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>Cài đặt Sheet</button>
         </div>
+        {newOrderAlert && <div className="ok-box" role="alert" style={{ marginBottom: 14, borderColor: '#c9a24a', fontWeight: 800 }}>🔔 {newOrderAlert} <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 10 }} onClick={() => { setNewOrderAlert(''); setTab('orders'); }}>Xem đơn</button></div>}
         {msg && <div className="ok-box" style={{ marginBottom: 14 }}>{msg}</div>}
+        <div className="ok-box" style={{ marginBottom: 14 }}>
+          <b>Thông báo đơn mới</b>
+          <p className="meta" style={{ margin: '6px 0 10px' }}>Admin đang mở trang sẽ nhận realtime. Bật push để điện thoại/máy này nhận thông báo kể cả khi không mở Admin. iPhone cần thêm web vào Màn hình chính trước.</p>
+          <button type="button" className="btn btn-sm" onClick={enablePush}>Bật thông báo trên máy này</button>
+          {pushMsg ? <p className="meta" role="status" style={{ marginTop: 10, fontWeight: 700 }}>{pushMsg}</p> : null}
+        </div>
 
         {tab === 'dashboard' && <AdminDashboard orders={orders} products={products} />}
 

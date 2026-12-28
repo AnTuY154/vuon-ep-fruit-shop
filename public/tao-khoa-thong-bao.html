@@ -1,0 +1,20 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Góc Quả — Tạo khóa thông báo</title>
+<style>body{font-family:system-ui;max-width:760px;margin:32px auto;padding:20px;background:#fff8ec;color:#3d2b16}button{padding:12px 18px;border:0;border-radius:12px;background:#c9a24a;font-weight:700;cursor:pointer}textarea{width:100%;min-height:76px;margin:8px 0 18px;padding:12px;border-radius:12px;border:1px solid #d8c49a}code{background:#fff;padding:2px 6px;border-radius:6px}</style>
+<h1>Tạo khóa thông báo Góc Quả</h1>
+<p>Bấm nút dưới đây. Khóa được tạo ngay trong trình duyệt của Anh, không gửi đi đâu.</p>
+<button id="gen">Tạo cặp khóa VAPID</button>
+<h3>1. NEXT_PUBLIC_VAPID_PUBLIC_KEY</h3><textarea id="pub" readonly></textarea>
+<h3>2. VAPID_PRIVATE_KEY</h3><textarea id="priv" readonly></textarea>
+<p>Dán hai giá trị vào Vercel → project <b>vuon-ep-fruit-shop</b> → Settings → Environment Variables, phạm vi Production. Thêm <code>VAPID_SUBJECT</code> = <code>mailto:tuan150419999@gmail.com</code>. Không gửi khóa riêng qua chat.</p>
+<script>
+const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+document.getElementById('gen').onclick=async()=>{
+ const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const pub=await crypto.subtle.exportKey('raw',pair.publicKey);
+ const privPkcs8=new Uint8Array(await crypto.subtle.exportKey('pkcs8',pair.privateKey));
+ const priv=privPkcs8.slice(-32);
+ document.getElementById('pub').value=b64url(pub);
+ document.getElementById('priv').value=b64url(priv);
+};
+</script></html>

@@ -4,6 +4,7 @@ import type { Product } from '@/lib/types';
 import { formatVND } from '@/lib/types';
 import { optimizeUrl } from '@/lib/cloudinary';
 import { SHOP_INFO } from '@/lib/shop-info';
+import { createSupabaseBrowserClient, supabaseConfigured } from '@/lib/supabase/client';
 
 /**
  * Shop Góc Quả — phong cách 21 "Tiệm gia đình" (Anh gửi ảnh 03/12, thay thế phong cách B).
@@ -21,7 +22,8 @@ import { SHOP_INFO } from '@/lib/shop-info';
  *   bay về giỏ, badge +số lượng và giỏ nảy nhẹ. Bấm ảnh vẫn mở modal xem chi tiết.
  * - Không còn hero mâm lễ, khung mâm lễ, tiêu đề mục, lọc danh mục (chỉ 5 món — tìm kiếm đủ).
  * - Bottom nav nổi 3 mục: Trang chủ / Đơn hàng (mở giỏ) / Tài khoản khách.
- *   Tài khoản khách chỉ lưu hồ sơ giao hàng trên máy này; Admin không có lối vào từ giao diện khách.
+ *   Tài khoản khách dùng Supabase Auth khi đã cấu hình, hồ sơ đồng bộ Postgres/RLS;
+ *   chưa đăng nhập thì vẫn lưu localStorage. Admin không có lối vào từ giao diện khách.
  */
 
 // Giỏ: key "id::unit" — 1 món có thể mua cả theo kg lẫn theo quả.
@@ -62,6 +64,10 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [accountOpen, setAccountOpen] = useState(false);
   const [profile, setProfile] = useState({ customerName: '', phone: '', address: '' });
   const [profileMsg, setProfileMsg] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authUser, setAuthUser] = useState<{ id: string; email?: string } | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [detail, setDetail] = useState<Product | null>(null);
   const [detailImg, setDetailImg] = useState(0);
@@ -110,6 +116,28 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     } catch {}
   }, []);
   useEffect(() => { localStorage.setItem('ve-cart', JSON.stringify(cart)); }, [cart]);
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    let alive = true;
+    const loadUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!alive) return;
+      setAuthUser(data.user ? { id: data.user.id, email: data.user.email } : null);
+      if (data.user) {
+        const { data: row } = await supabase.from('profiles').select('customer_name,phone,address').eq('id', data.user.id).maybeSingle();
+        if (row && (row.customer_name || row.phone || row.address)) {
+          const nextProfile = { customerName: row.customer_name || '', phone: row.phone || '', address: row.address || '' };
+          setProfile(nextProfile);
+          setForm((current) => ({ ...current, ...nextProfile }));
+          localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
+        }
+      }
+    };
+    loadUser();
+    const { data: listener } = supabase.auth.onAuthStateChange(() => loadUser());
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
   // Nhập địa chỉ là tính ship ngay: miễn phí 5km đầu, ngoài 5km 5.000đ/km vượt.
   useEffect(() => {
     const address = form.address.trim();
@@ -202,7 +230,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
   }
   const chosenUnit = (p: Product) => selUnit[p.id] || p.unit;
-  function saveProfile() {
+  async function saveProfile() {
     const nextProfile = {
       customerName: profile.customerName.trim(),
       phone: profile.phone.trim(),
@@ -215,7 +243,43 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
     setProfile(nextProfile);
     setForm((current) => ({ ...current, ...nextProfile }));
-    setProfileMsg('Đã lưu trên máy này. Lần đặt hàng sau, shop sẽ tự điền sẵn thông tin giao hàng.');
+    const supabase = createSupabaseBrowserClient();
+    if (supabase && authUser) {
+      const { error } = await supabase.from('profiles').upsert({
+        id: authUser.id, email: authUser.email || null,
+        customer_name: nextProfile.customerName, phone: nextProfile.phone, address: nextProfile.address,
+        updated_at: new Date().toISOString(),
+      });
+      setProfileMsg(error ? `Đã lưu trên máy này, nhưng chưa đồng bộ Supabase: ${error.message}` : 'Đã lưu và đồng bộ vào tài khoản Supabase của bạn.');
+    } else {
+      setProfileMsg('Đã lưu trên máy này. Đăng nhập để đồng bộ hồ sơ lên Supabase và dùng trên máy khác.');
+    }
+  }
+  async function signInOrUp(mode: 'in' | 'up') {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { setProfileMsg('Supabase chưa được cấu hình trên web.'); return; }
+    if (!authEmail.trim() || authPassword.length < 8) { setProfileMsg('Bạn nhập email và mật khẩu tối thiểu 8 ký tự nhé.'); return; }
+    setAuthBusy(true);
+    try {
+      const result = mode === 'in'
+        ? await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword })
+        : await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: `${window.location.origin}/` } });
+      if (result.error) throw result.error;
+      setAuthPassword('');
+      setProfileMsg(mode === 'up' && !result.data.session
+        ? 'Đã tạo tài khoản. Bạn mở email để xác nhận, rồi quay lại đăng nhập nhé.'
+        : 'Đăng nhập thành công. Hồ sơ giao hàng sẽ được đồng bộ vào Supabase.');
+      if (result.data.user && profile.customerName && profile.phone && profile.address) {
+        await supabase.from('profiles').upsert({ id: result.data.user.id, email: result.data.user.email || authEmail.trim(), customer_name: profile.customerName, phone: profile.phone, address: profile.address, updated_at: new Date().toISOString() });
+      }
+    } catch (e) { setProfileMsg((e as Error).message); }
+    finally { setAuthBusy(false); }
+  }
+  async function signOut() {
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) await supabase.auth.signOut();
+    setAuthUser(null);
+    setProfileMsg('Đã đăng xuất. Thông tin trên máy này vẫn còn để bạn đặt hàng nhanh.');
   }
   function deleteProfile() {
     localStorage.removeItem('goc-qua-profile:v1');
@@ -515,14 +579,23 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <div className="modal-card account-card">
             <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setAccountOpen(false)}>Đóng</button>
             <h2 className="serif" style={{ marginTop: 0 }}>Tài khoản của bạn</h2>
-            <p className="meta">Lưu thông tin giao hàng để lần sau đặt nhanh hơn. Bản hiện tại chỉ lưu trên điện thoại/máy này, không gửi lên máy chủ và không lưu mật khẩu.</p>
+            <p className="meta">{authUser ? `Đã đăng nhập ${authUser.email || ''}. Hồ sơ được đồng bộ vào Supabase và chỉ tài khoản của bạn xem/sửa được.` : supabaseConfigured() ? 'Đăng nhập để đồng bộ hồ sơ lên Supabase và dùng trên máy khác. Chưa đăng nhập vẫn lưu được trên máy này.' : 'Lưu thông tin giao hàng trên máy này để lần sau đặt nhanh hơn.'}</p>
+            {!authUser && supabaseConfigured() ? <>
+              <div className="field"><label>Email đăng nhập</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="ban@example.com" autoComplete="email" /></div>
+              <div className="field"><label>Mật khẩu</label><input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Tối thiểu 8 ký tự" autoComplete="current-password" /></div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+                <button type="button" className="btn" disabled={authBusy} onClick={() => signInOrUp('in')}>Đăng nhập</button>
+                <button type="button" className="btn btn-ghost" disabled={authBusy} onClick={() => signInOrUp('up')}>Tạo tài khoản</button>
+              </div>
+            </> : null}
+            {authUser ? <button type="button" className="btn btn-ghost" style={{ width: '100%', marginBottom: 14 }} onClick={signOut}>Đăng xuất</button> : null}
             <div className="field"><label>Tên người nhận *</label><input value={profile.customerName} onChange={(e) => setProfile({ ...profile, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" /></div>
             <div className="field"><label>Số điện thoại *</label><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" autoComplete="tel" /></div>
             <div className="field"><label>Địa chỉ giao hàng *</label><textarea value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} placeholder="Số nhà, đường, phường, quận, Hà Nội…" autoComplete="street-address" rows={3} /></div>
             {profileMsg ? <p className="meta" role="status" aria-live="polite" style={{ color: '#2e7d32', fontWeight: 700 }}>{profileMsg}</p> : null}
-            <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>Lưu thông tin trên máy này</button>
+            <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>{authUser ? 'Lưu và đồng bộ hồ sơ' : 'Lưu thông tin trên máy này'}</button>
             <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={deleteProfile}>Xóa thông tin khỏi máy này</button>
-            <p className="meta" style={{ marginTop: 14 }}>Khi shop mở đăng nhập thật, tài khoản sẽ dùng hệ thống xác thực riêng và dữ liệu khách nằm trong database có phân quyền; không lưu mật khẩu trong Google Sheet.</p>
+            <p className="meta" style={{ marginTop: 14 }}>Mật khẩu do Supabase Auth quản lý, web không lưu mật khẩu trong localStorage hay Google Sheet.</p>
           </div>
         </div>
       )}

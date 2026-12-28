@@ -5,6 +5,8 @@ import type { Order, OrderItem, Product } from '@/lib/types';
 import { requireAdmin } from '@/lib/admin-auth';
 import { generatePaymentCode, paymentExpiryIso, paymentInfoForOrder, sepayConfig } from '@/lib/sepay';
 import { quoteShipping } from '@/lib/shipping';
+import { saveOrderToSupabase, userIdFromBearer } from '@/lib/supabase/server';
+import { sendNewOrderPush } from '@/lib/push';
 
 /** Danh mục bán thật: Sheet (tab SanPham) đè local theo id, món chỉ có local vẫn giữ. */
 async function getCatalog(): Promise<Product[]> {
@@ -172,7 +174,10 @@ export async function POST(req: Request) {
 
   // 2) Ghi vào Google Sheet qua Apps Script (đơn SePay kèm mã thanh toán cột R).
   const sheet = await appendOrderToSheet(order);
-  return NextResponse.json({ ok: true, order, sheet, payment: paymentInfoForOrder(order) }, { status: 201 });
+  const customerId = await userIdFromBearer(req).catch(() => null);
+  const supabase = await saveOrderToSupabase(order, customerId).catch((e) => ({ ok: false, skipped: false, message: (e as Error).message }));
+  const push = await sendNewOrderPush(order).catch(() => ({ sent: 0, skipped: false }));
+  return NextResponse.json({ ok: true, order, sheet, supabase, push, payment: paymentInfoForOrder(order) }, { status: 201 });
 }
 
 export async function PATCH(req: Request) {
