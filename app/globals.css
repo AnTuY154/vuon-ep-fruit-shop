@@ -254,3 +254,50 @@ th{background:var(--gold-soft)}
 /* Card nhập nhanh: ảnh thấp hơn để thấy đủ điều khiển sớm trên điện thoại */
 .card-img{height:210px}
 @media(max-width:640px){.card-img{height:150px}}
+
+/* Mobile: một sản phẩm mỗi hàng để nhập số lượng thật dễ */
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr;gap:18px}
+  .card{border-radius:24px}
+  .card-img{height:230px}
+  .card-body{padding:18px 16px 20px;gap:11px}
+  .card-body h3{font-size:22px;min-height:0}
+  .price{font-size:25px}
+  .unit-pills{max-width:420px}
+  .pill-unit{padding:12px 0;font-size:15px}
+  .card-qty{grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;max-width:420px}
+  .card-qty>button{min-height:52px;font-size:25px;border-radius:15px}
+  .card-qty label{border-radius:15px;padding:0 12px}
+  .card-qty input{width:54px;font-size:21px;padding:12px 0}
+  .card-qty label span{font-size:15px}
+  .card-total{font-size:14.5px;min-height:22px}
+  .card-add{max-width:420px;min-height:54px;font-size:16px}
+}
+
+/* Tài khoản khách + giỏ hàng không vỡ trên mobile */
+.brand-account{position:absolute;right:58px;top:50%;transform:translateY(-50%)}
+.account-card{max-width:520px}
+.account-card textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:inherit;resize:vertical;background:#fff}
+.line-item-info{flex:1;min-width:0}
+.line-item-info b{overflow-wrap:anywhere}
+.line-item-total{min-width:86px;text-align:right;white-space:nowrap}
+.cart-qty{flex:none}
+.cart-qty b{min-width:48px;text-align:center;white-space:nowrap}
+.panel{box-sizing:border-box}
+@media(max-width:640px){
+  .brand-account{display:none}
+  .drawer{justify-content:stretch}
+  .panel{width:100vw;max-width:100vw;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+  .line-item{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-areas:"thumb info" "qty total";column-gap:12px;row-gap:12px;align-items:center;padding:14px}
+  .line-item .thumb,.line-item .thumb-ph{grid-area:thumb}
+  .line-item-info{grid-area:info}
+  .line-item .meta{white-space:normal}
+  .cart-qty{grid-area:qty;justify-self:start}
+  .cart-qty button{width:42px;height:42px}
+  .line-item-total{grid-area:total;justify-self:end;min-width:0;font-size:17px}
+  .cart-group-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .cart-group-head b:last-child{text-align:right;white-space:nowrap}
+  .total-row{gap:16px}
+  .total-row b{text-align:right}
+  .account-card{padding:20px 16px;max-height:94vh}
+}

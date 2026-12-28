@@ -20,7 +20,8 @@ import { SHOP_INFO } from '@/lib/shop-info';
  * - Card nhập thẳng đơn vị + số lượng ngay ngoài list rồi thêm vào giỏ; ảnh sản phẩm
  *   bay về giỏ, badge +số lượng và giỏ nảy nhẹ. Bấm ảnh vẫn mở modal xem chi tiết.
  * - Không còn hero mâm lễ, khung mâm lễ, tiêu đề mục, lọc danh mục (chỉ 5 món — tìm kiếm đủ).
- * - Bottom nav nổi 3 mục: Trang chủ / Đơn hàng (mở giỏ) / Tài khoản (trang quản lý).
+ * - Bottom nav nổi 3 mục: Trang chủ / Đơn hàng (mở giỏ) / Tài khoản khách.
+ *   Tài khoản khách chỉ lưu hồ sơ giao hàng trên máy này; Admin không có lối vào từ giao diện khách.
  */
 
 // Giỏ: key "id::unit" — 1 món có thể mua cả theo kg lẫn theo quả.
@@ -58,6 +59,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const bottomCartRef = useRef<HTMLButtonElement>(null);
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [profile, setProfile] = useState({ customerName: '', phone: '', address: '' });
+  const [profileMsg, setProfileMsg] = useState('');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [detail, setDetail] = useState<Product | null>(null);
   const [detailImg, setDetailImg] = useState(0);
@@ -92,6 +96,18 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
       .catch(() => setLoading(false));
     try { setCart(JSON.parse(localStorage.getItem('ve-cart') || '{}')); } catch {}
+    try {
+      const savedProfile = JSON.parse(localStorage.getItem('goc-qua-profile:v1') || 'null');
+      if (savedProfile) {
+        const nextProfile = {
+          customerName: String(savedProfile.customerName || ''),
+          phone: String(savedProfile.phone || ''),
+          address: String(savedProfile.address || ''),
+        };
+        setProfile(nextProfile);
+        setForm((current) => ({ ...current, ...nextProfile }));
+      }
+    } catch {}
   }, []);
   useEffect(() => { localStorage.setItem('ve-cart', JSON.stringify(cart)); }, [cart]);
   // Nhập địa chỉ là tính ship ngay: miễn phí 5km đầu, ngoài 5km 5.000đ/km vượt.
@@ -186,6 +202,27 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
   }
   const chosenUnit = (p: Product) => selUnit[p.id] || p.unit;
+  function saveProfile() {
+    const nextProfile = {
+      customerName: profile.customerName.trim(),
+      phone: profile.phone.trim(),
+      address: profile.address.trim(),
+    };
+    if (!nextProfile.customerName || !/^0\d{8,9}$/.test(nextProfile.phone) || !nextProfile.address) {
+      setProfileMsg('Bạn nhập đủ tên, số điện thoại 10 số bắt đầu bằng 0 và địa chỉ giao hàng nhé.');
+      return;
+    }
+    localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
+    setProfile(nextProfile);
+    setForm((current) => ({ ...current, ...nextProfile }));
+    setProfileMsg('Đã lưu trên máy này. Lần đặt hàng sau, shop sẽ tự điền sẵn thông tin giao hàng.');
+  }
+  function deleteProfile() {
+    localStorage.removeItem('goc-qua-profile:v1');
+    setProfile({ customerName: '', phone: '', address: '' });
+    setForm((current) => ({ ...current, customerName: '', phone: '', address: '' }));
+    setProfileMsg('Đã xóa thông tin tài khoản khỏi máy này.');
+  }
   const maxQtyFor = (p: Product, unit: string) => (unit === 'quả' ? 99 : Math.max(1, p.stock));
   const qtyFor = (p: Product, unit: string) => Math.min(maxQtyFor(p, unit), Math.max(1, cardQty[cartKey(p.id, unit)] || 1));
   function setCardQuantity(p: Product, unit: string, qty: number) {
@@ -304,6 +341,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         shippingFee: d.order.shippingFee, customerName: d.order.customerName, phone: d.order.phone,
         address: d.order.address, deliveryDate: d.order.deliveryDate, paymentMethod: d.order.paymentMethod,
       });
+      const nextProfile = { customerName: form.customerName.trim(), phone: form.phone.trim(), address: form.address.trim() };
+      localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
+      setProfile(nextProfile);
       setQrSaveMsg(''); setZaloMsg('');
       setNowMs(Date.now());
       setCart({}); setCheckoutOpen(false); setCartOpen(false);
@@ -353,6 +393,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <a className="wordmark serif" href="/">Góc Quả</a>
           <Sprig flip />
         </div>
+        <button type="button" className="icon-btn brand-account" onClick={() => setAccountOpen(true)} aria-label="Mở tài khoản của bạn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></svg></button>
         <button ref={headerCartRef} type="button" className={`icon-btn brand-cart${cartPulse ? ' cart-pulse' : ''}`} onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
       </div></header>
 
@@ -431,7 +472,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       <nav className="bottomnav" aria-label="Điều hướng chính">
         <a href="/" className="active" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg><span>Trang chủ</span></a>
         <button ref={bottomCartRef} type="button" className={cartPulse ? 'cart-pulse' : undefined} onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="12" height="17" rx="2" /><path d="M9 4.5a3 3 0 0 1 6 0" /><path d="M9 11h6M9 15h4" /></svg><span>Đơn hàng</span>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
-        <a href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></svg><span>Tài khoản</span></a>
+        <button type="button" onClick={() => setAccountOpen(true)} aria-label="Mở tài khoản của bạn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></svg><span>Tài khoản</span></button>
       </nav>
 
       {flyBadge ? <div key={flyBadge.id} className="cart-fly-badge" style={{ left: flyBadge.x, top: flyBadge.y }} aria-hidden="true">+{flyBadge.qty}</div> : null}
@@ -469,6 +510,23 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         </div>
       )}
 
+      {accountOpen && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label="Tài khoản của bạn"><div className="overlay" onClick={() => setAccountOpen(false)} />
+          <div className="modal-card account-card">
+            <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setAccountOpen(false)}>Đóng</button>
+            <h2 className="serif" style={{ marginTop: 0 }}>Tài khoản của bạn</h2>
+            <p className="meta">Lưu thông tin giao hàng để lần sau đặt nhanh hơn. Bản hiện tại chỉ lưu trên điện thoại/máy này, không gửi lên máy chủ và không lưu mật khẩu.</p>
+            <div className="field"><label>Tên người nhận *</label><input value={profile.customerName} onChange={(e) => setProfile({ ...profile, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" /></div>
+            <div className="field"><label>Số điện thoại *</label><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" autoComplete="tel" /></div>
+            <div className="field"><label>Địa chỉ giao hàng *</label><textarea value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} placeholder="Số nhà, đường, phường, quận, Hà Nội…" autoComplete="street-address" rows={3} /></div>
+            {profileMsg ? <p className="meta" role="status" aria-live="polite" style={{ color: '#2e7d32', fontWeight: 700 }}>{profileMsg}</p> : null}
+            <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>Lưu thông tin trên máy này</button>
+            <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={deleteProfile}>Xóa thông tin khỏi máy này</button>
+            <p className="meta" style={{ marginTop: 14 }}>Khi shop mở đăng nhập thật, tài khoản sẽ dùng hệ thống xác thực riêng và dữ liệu khách nằm trong database có phân quyền; không lưu mật khẩu trong Google Sheet.</p>
+          </div>
+        </div>
+      )}
+
       {cartOpen && (
         <div className="drawer"><div className="overlay" onClick={() => setCartOpen(false)} />
           <aside className="panel" aria-label="Giỏ hàng">
@@ -487,9 +545,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                     <div className="line-item" key={key}>
                       {thumb ? <img className="thumb" src={optimizeUrl(thumb, 200)} alt={p.name} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                         : <span className="thumb-ph">{p.name.charAt(0)}</span>}
-                      <div style={{ flex: 1 }}><b>{p.name}</b><br /><span className="meta">{unit === 'quả' && !price ? 'Chưa có giá cố định · shop cân/xác nhận' : `${formatVND(price)} /${unit}`}</span><br /><button type="button" className="link-remove" onClick={() => setQty(key, 0)} aria-label={`Xóa ${p.name} khỏi giỏ`}>Xóa</button></div>
-                      <div className="qty"><button onClick={() => setQty(key, qty - 1)}>−</button><b>{qty}</b><button onClick={() => setQty(key, qty + 1)}>＋</button></div>
-                      <b style={{ minWidth: 80, textAlign: 'right' }}>{unit === 'quả' && !price ? 'Chờ xác nhận' : formatVND(price * qty)}</b>
+                      <div className="line-item-info"><b>{p.name}</b><br /><span className="meta">{unit === 'quả' && !price ? 'Chưa có giá cố định · shop cân/xác nhận' : `${formatVND(price)} /${unit}`}</span><br /><button type="button" className="link-remove" onClick={() => setQty(key, 0)} aria-label={`Xóa ${p.name} khỏi giỏ`}>Xóa</button></div>
+                      <div className="qty cart-qty"><button type="button" onClick={() => setQty(key, qty - 1)} aria-label={`Giảm ${p.name}`}>−</button><b>{qty} {unit}</b><button type="button" onClick={() => setQty(key, qty + 1)} aria-label={`Tăng ${p.name}`}>＋</button></div>
+                      <b className="line-item-total">{unit === 'quả' && !price ? 'Chờ xác nhận' : formatVND(price * qty)}</b>
                     </div>
                     );
                   })}
