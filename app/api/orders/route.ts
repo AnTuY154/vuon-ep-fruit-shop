@@ -44,9 +44,13 @@ export async function POST(req: Request) {
   if (!['COD', 'Chuyển khoản', 'SePay QR'].includes(method)) {
     return NextResponse.json({ ok: false, error: 'Phương thức thanh toán không hợp lệ.' }, { status: 400 });
   }
-  if (method === 'SePay QR' && items.some((x) => (x.unit || '').trim() === 'quả')) {
+  const products = await getCatalog();
+  if (method === 'SePay QR' && items.some((x) => {
+    const p = products.find((product) => product.id === x.id);
+    return (x.unit || '').trim() === 'quả' && p && !p.pricePerFruit;
+  })) {
     return NextResponse.json(
-      { ok: false, error: 'Đơn có phần mua theo quả cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
+      { ok: false, error: 'Đơn có phần mua theo quả chưa có giá cố định, cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
       { status: 400 },
     );
   }
@@ -60,7 +64,6 @@ export async function POST(req: Request) {
     }
   }
 
-  const products = await getCatalog();
   const orderItems: OrderItem[] = [];
   for (const it of items) {
     if (!Number.isFinite(it.qty) || it.qty <= 0) {
@@ -73,8 +76,10 @@ export async function POST(req: Request) {
     const unit = (it.unit || p.unit).trim();
     let price: number;
     if (unit === 'quả') {
-      if (!p.pricePerFruit) return NextResponse.json({ ok: false, error: `${p.name} chưa có giá bán theo quả.` }, { status: 400 });
-      price = p.pricePerFruit;
+      if (!p.sellByFruit && !p.pricePerFruit) return NextResponse.json({ ok: false, error: `${p.name} chưa bán theo quả.` }, { status: 400 });
+      // Có giá/quả = giá cố định, không tách đơn. Chưa có giá = 0 tạm thời,
+      // tách riêng để shop cân và xác nhận tiền cuối.
+      price = p.pricePerFruit || 0;
       // Tồn kho đang tính theo đơn vị gốc (kg) nên không kiểm/trừ kho cho đơn mua theo quả;
       // chủ shop đối soát số quả trong Sheet.
     } else {
@@ -84,14 +89,14 @@ export async function POST(req: Request) {
     }
     orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit, price, total: price * it.qty });
   }
-  const regularItems = orderItems.filter((x) => x.unit !== 'quả');
-  const fruitItems = orderItems.filter((x) => x.unit === 'quả');
+  const fruitItems = orderItems.filter((x) => x.unit === 'quả' && !x.price);
+  const regularItems = orderItems.filter((x) => !fruitItems.includes(x));
   const regularSubtotal = regularItems.reduce((s, x) => s + x.total, 0);
   const fruitEstimatedTotal = fruitItems.reduce((s, x) => s + x.total, 0);
   const requiresWeightConfirmation = fruitItems.length > 0;
   if (requiresWeightConfirmation && method === 'SePay QR') {
     return NextResponse.json(
-      { ok: false, error: 'Đơn có phần mua theo quả cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
+      { ok: false, error: 'Đơn có phần mua theo quả chưa có giá cố định, cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
       { status: 400 },
     );
   }
@@ -139,7 +144,7 @@ export async function POST(req: Request) {
     note: [
       (note || '').trim(),
       requiresWeightConfirmation
-        ? `[Theo quả cần cân/xác nhận: ${fruitItems.map((x) => `${x.name} × ${x.qty} quả · tạm tính ${x.total.toLocaleString('vi-VN')}đ`).join('; ')} · Tổng theo quả tạm tính ${fruitEstimatedTotal.toLocaleString('vi-VN')}đ · Gọi/Zalo khách xác nhận trước khi giao/thu phần này]`
+        ? `[Theo quả cần cân/xác nhận: ${fruitItems.map((x) => `${x.name} × ${x.qty} quả · chưa có giá cố định`).join('; ')} · Gọi/Zalo khách xác nhận trước khi giao/thu phần này]`
         : '',
       regularItems.length && requiresWeightConfirmation
         ? `[Phần giá đã chốt: ${regularItems.map((x) => `${x.name} × ${x.qty} ${x.unit} · ${x.total.toLocaleString('vi-VN')}đ`).join('; ')} · Tiền hàng đã chốt ${regularSubtotal.toLocaleString('vi-VN')}đ]`

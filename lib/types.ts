@@ -3,7 +3,9 @@ export type Product = {
   name: string;
   price: number; // VND / 1 đơn vị (kg, hộp, quả...)
   unit: string; // "kg" | "hộp 500g" | "quả" ...
-  /** Giá bán theo quả (VND/quả). Không có = mặt hàng này không bán theo quả. */
+  /** Bán theo quả hay không. Tách riêng khỏi giá/quả. */
+  sellByFruit?: boolean;
+  /** Giá cố định theo quả (VND/quả). Có giá = không tách đơn; bán theo quả mà chưa có giá = shop cân/xác nhận. */
   pricePerFruit?: number;
   oldPrice?: number;
   stock: number;
@@ -42,7 +44,7 @@ export type Order = {
   subtotal: number;
   /** Phần mua theo đơn vị gốc (kg/hộp), giá đã chốt. */
   regularSubtotal?: number;
-  /** Phần mua theo quả, tiền tạm tính; shop cân và xác nhận lại trước khi giao/thanh toán phần này. */
+  /** Phần mua theo quả chưa có giá cố định; shop cân và xác nhận lại trước khi giao/thanh toán phần này. */
   fruitEstimatedTotal?: number;
   requiresWeightConfirmation?: boolean;
   shippingFee: number;

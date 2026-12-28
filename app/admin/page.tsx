@@ -22,6 +22,7 @@ export default function Admin() {
   const [uploading, setUploading] = useState<number | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
   const [fruitPriceDrafts, setFruitPriceDrafts] = useState<Record<string, string>>({});
+  const [sellByFruitDrafts, setSellByFruitDrafts] = useState<Record<string, boolean>>({});
   const [savingFruitPrice, setSavingFruitPrice] = useState<string | null>(null);
   const editImgs = (editing?.images?.length ? editing.images : editing?.image ? [editing.image] : []).filter(Boolean);
   function setImg(i: number, url: string) {
@@ -121,26 +122,29 @@ export default function Admin() {
       setSavingProduct(false);
     }
   }
-  async function saveFruitPrice(product: Product) {
+  async function saveFruitSetting(product: Product) {
+    const sellByFruit = sellByFruitDrafts[product.id] ?? Boolean(product.sellByFruit || product.pricePerFruit);
     const raw = fruitPriceDrafts[product.id] ?? (product.pricePerFruit ? String(product.pricePerFruit) : '');
     const pricePerFruit = raw.trim() === '' ? null : Number(raw);
     if (pricePerFruit !== null && (!Number.isFinite(pricePerFruit) || pricePerFruit < 0)) {
-      setMsg('Giá theo quả phải là số tiền hợp lệ. Để trống hoặc nhập 0 để tắt bán theo quả.');
+      setMsg('Giá theo quả phải là số tiền hợp lệ. Để trống nếu muốn shop cân và xác nhận.');
       return;
     }
     setSavingFruitPrice(product.id);
     try {
       const res = await fetch(`/api/products/${product.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pricePerFruit }),
+        body: JSON.stringify({ sellByFruit, pricePerFruit }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) { setMsg(d.error || 'Không lưu được giá theo quả.'); return; }
-      setProducts((list) => list.map((x) => x.id === product.id ? { ...x, pricePerFruit: pricePerFruit || undefined } : x));
-      setMsg(d.message || d.sheet?.message || 'Đã lưu giá theo quả.');
+      if (!res.ok) { setMsg(d.error || 'Không lưu được setting bán theo quả.'); return; }
+      const savedSellByFruit = pricePerFruit ? true : sellByFruit;
+      setProducts((list) => list.map((x) => x.id === product.id ? { ...x, sellByFruit: savedSellByFruit, pricePerFruit: pricePerFruit || undefined } : x));
+      setSellByFruitDrafts((drafts) => ({ ...drafts, [product.id]: savedSellByFruit }));
+      setMsg(d.message || d.sheet?.message || 'Đã lưu setting bán theo quả.');
       window.setTimeout(loadAll, 1200);
     } catch (err) {
-      setMsg('Không lưu được giá theo quả: ' + (err as Error).message);
+      setMsg('Không lưu được setting bán theo quả: ' + (err as Error).message);
     } finally {
       setSavingFruitPrice(null);
     }
@@ -189,20 +193,20 @@ export default function Admin() {
                 <td><b>{o.id}</b><br /><span className="meta">{new Date(o.createdAt).toLocaleString('vi-VN')}<br />Giao: {o.deliveryDate}</span></td>
                 <td><b>{o.customerName}</b><br />{o.phone}<br /><span className="meta">{o.address}</span>{o.note ? <><br /><span className="meta">📝 {o.note}</span></> : null}</td>
                 <td>{(() => {
-                  const fruitItems = o.items.filter((i) => i.unit === 'quả' || /×\s*[0-9]+(?:[.,][0-9]+)?\s*quả/i.test(i.name));
+                  const fruitItems = o.items.filter((i) => (i.unit === 'quả' && !i.price) || (/×\s*[0-9]+(?:[.,][0-9]+)?\s*quả/i.test(i.name) && /theo quả cần cân/i.test(o.note || '')));
                   const regularItems = o.items.filter((i) => !fruitItems.includes(i));
                   const needsConfirm = o.requiresWeightConfirmation || fruitItems.length > 0 || /theo quả cần cân/i.test(o.note || '');
                   return <>
                     {regularItems.length > 0 && <div><b>Phần giá đã chốt</b>{regularItems.map((i, idx) => <div key={`r-${idx}`}>{i.name} × {i.qty} {i.unit} — {formatVND(i.total)}</div>)}</div>}
                     {fruitItems.length > 0 && <div style={{ marginTop: regularItems.length ? 10 : 0, background: '#fff4d6', border: '1px solid #e6c56f', borderRadius: 12, padding: 10 }}>
                       <b>Theo quả — cần cân & xác nhận</b>
-                      {fruitItems.map((i, idx) => <div key={`f-${idx}`}>{i.name} × {i.qty} {i.unit} — tạm tính {formatVND(i.total)}</div>)}
+                      {fruitItems.map((i, idx) => <div key={`f-${idx}`}>{i.name} × {i.qty} {i.unit} — chưa có giá cố định</div>)}
                       <div className="meta">Gọi/Zalo khách để xác nhận cân nặng và tiền cuối trước khi giao/thu phần này.</div>
                     </div>}
                     {needsConfirm && fruitItems.length === 0 && <div className="pill warn" style={{ marginTop: 8 }}>Có phần theo quả cần cân & xác nhận — xem ghi chú đơn</div>}
                   </>;
                 })()}</td>
-                <td><b>{formatVND(o.total)}</b>{(o.requiresWeightConfirmation || o.items.some((i) => i.unit === 'quả')) ? <><br /><span className="pill warn">Tổng tạm tính</span></> : null}<br /><span className="meta">Ship {o.shippingFee === 0 ? '0đ' : formatVND(o.shippingFee)}</span>{o.fruitEstimatedTotal ? <><br /><span className="meta">Theo quả tạm tính {formatVND(o.fruitEstimatedTotal)}</span></> : null}</td>
+                <td><b>{formatVND(o.total)}</b>{(o.requiresWeightConfirmation || o.items.some((i) => i.unit === 'quả' && !i.price)) ? <><br /><span className="pill warn">Chưa gồm tiền phần theo quả</span></> : null}<br /><span className="meta">Ship {o.shippingFee === 0 ? '0đ' : formatVND(o.shippingFee)}</span>{o.requiresWeightConfirmation ? <><br /><span className="meta">Phần theo quả chờ cân/xác nhận</span></> : null}</td>
                 <td>{o.paymentMethod}<br /><select value={o.paymentStatus} onChange={(e) => updatePaymentStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }} aria-label={`Trạng thái thanh toán đơn ${o.id}`}><option>Chưa thanh toán</option><option>Đã thanh toán</option></select>{o.paymentCode ? <><br /><span className="meta">Mã CK: {o.paymentCode}</span></> : null}{o.paymentTransactionId ? <><br /><span className="meta">SePay #{o.paymentTransactionId}{o.paidAmount ? ` · ${formatVND(o.paidAmount)}` : ''}</span></> : null}</td>
                 <td><select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
               </tr>)}
@@ -211,7 +215,7 @@ export default function Admin() {
         </>}
 
         {tab === 'products' && <>
-          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? 'Danh sách đang lấy từ Google Sheet — tab SanPham. Thêm sản phẩm mới tại đây sẽ tự tải ảnh lên Cloudinary và ghi vào Sheet. Cột “Setting bán theo quả” lưu thẳng vào cột Q của Sheet.' : 'Danh sách đang lấy từ file local.'}</div>
+          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? 'Danh sách đang lấy từ Google Sheet — tab SanPham. Thêm sản phẩm mới tại đây sẽ tự tải ảnh lên Cloudinary và ghi vào Sheet. Hai cột “Bán theo quả?” và “Giá theo quả” lưu thẳng vào cột R/Q của Sheet.' : 'Danh sách đang lấy từ file local.'}</div>
           <button className="btn" style={{ marginBottom: 14 }} onClick={startAddProduct}>+ Thêm sản phẩm</button>
           {editing && <form onSubmit={saveProduct} style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 18, marginBottom: 16 }}>
             <h3 className="serif" style={{ marginTop: 0 }}>{editing.id ? 'Sửa mặt hàng' : 'Thêm sản phẩm mới'}</h3>
@@ -219,7 +223,8 @@ export default function Admin() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="field"><label>Tên *</label><input value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required /></div>
               <div className="field"><label>Giá (VND) *</label><input type="number" value={editing.price || ''} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} required /></div>
-              <div className="field"><label>Giá/quả (VND) — để trống nếu không bán theo quả</label><input type="number" min="0" value={editing.pricePerFruit ?? ''} onChange={(e) => setEditing({ ...editing, pricePerFruit: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
+              <div className="field"><label>Bán theo quả?</label><select value={editing.sellByFruit || editing.pricePerFruit ? 'Có' : 'Không'} onChange={(e) => setEditing({ ...editing, sellByFruit: e.target.value === 'Có' })}><option>Không</option><option>Có</option></select></div>
+              <div className="field"><label>Giá theo quả (VND/quả) — có giá thì không tách đơn; để trống thì shop cân/xác nhận</label><input type="number" min="0" value={editing.pricePerFruit ?? ''} onChange={(e) => setEditing({ ...editing, sellByFruit: e.target.value === '' ? editing.sellByFruit : true, pricePerFruit: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
               <div className="field"><label>Giá cũ (VND) — để trống nếu không giảm giá</label><input type="number" min="0" value={editing.oldPrice ?? ''} onChange={(e) => setEditing({ ...editing, oldPrice: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
               <div className="field"><label>Đơn vị *</label><input value={editing.unit || ''} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} placeholder="kg / hộp 500g / quả" required /></div>
               <div className="field"><label>Tồn kho *</label><input type="number" min="0" value={editing.stock ?? ''} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} required /></div>
@@ -255,14 +260,18 @@ export default function Admin() {
             <div className="field"><label>Mô tả</label><textarea rows={2} value={editing.desc || ''} onChange={(e) => setEditing({ ...editing, desc: e.target.value })} /></div>
             <button className="btn" disabled={savingProduct || uploading !== null}>{savingProduct ? 'Đang thêm vào Sheet…' : uploading !== null ? 'Đang tải ảnh…' : editing.id ? 'Lưu mặt hàng' : 'Thêm vào Sheet'}</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
           </form>}
-          <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Setting bán theo quả</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
-            {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}{p.pricePerFruit ? <><br /><span className="meta">{formatVND(p.pricePerFruit)} /quả</span></> : null}</td><td style={{ minWidth: 210 }}>
-                <span className={p.pricePerFruit ? 'pill' : 'pill warn'}>{p.pricePerFruit ? `Đang bật · ${formatVND(p.pricePerFruit)}/quả` : 'Chưa bật bán theo quả'}</span>
-                <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-                  <input type="number" min="0" step="1000" inputMode="numeric" aria-label={`Giá dự kiến theo quả cho ${p.name}`} placeholder="VD: 25000" value={fruitPriceDrafts[p.id] ?? (p.pricePerFruit ? String(p.pricePerFruit) : '')} onChange={(e) => setFruitPriceDrafts((d) => ({ ...d, [p.id]: e.target.value }))} style={{ padding: '9px 10px' }} />
-                  <button type="button" className="btn btn-sm" disabled={savingFruitPrice === p.id} onClick={() => saveFruitPrice(p)}>{savingFruitPrice === p.id ? 'Đang lưu…' : 'Lưu'}</button>
+          <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Bán theo quả?</th><th>Giá theo quả</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
+            {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}{p.pricePerFruit ? <><br /><span className="meta">{formatVND(p.pricePerFruit)} /quả</span></> : null}</td><td style={{ minWidth: 150 }}>
+                <select aria-label={`Bán theo quả cho ${p.name}`} value={(sellByFruitDrafts[p.id] ?? Boolean(p.sellByFruit || p.pricePerFruit)) ? 'Có' : 'Không'} onChange={(e) => setSellByFruitDrafts((d) => ({ ...d, [p.id]: e.target.value === 'Có' }))} style={{ padding: '9px 10px' }}>
+                  <option>Không</option><option>Có</option>
+                </select>
+                <div className="meta" style={{ marginTop: 6 }}>{(sellByFruitDrafts[p.id] ?? Boolean(p.sellByFruit || p.pricePerFruit)) ? 'Trang khách hiện lựa chọn “quả”.' : 'Trang khách khóa lựa chọn “quả”.'}</div>
+              </td><td style={{ minWidth: 230 }}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input type="number" min="0" step="1000" inputMode="numeric" aria-label={`Giá cố định theo quả cho ${p.name}`} placeholder="VD: 25000" value={fruitPriceDrafts[p.id] ?? (p.pricePerFruit ? String(p.pricePerFruit) : '')} onChange={(e) => { setFruitPriceDrafts((d) => ({ ...d, [p.id]: e.target.value })); if (e.target.value.trim() !== '') setSellByFruitDrafts((d) => ({ ...d, [p.id]: true })); }} style={{ padding: '9px 10px' }} />
+                  <button type="button" className="btn btn-sm" disabled={savingFruitPrice === p.id} onClick={() => saveFruitSetting(p)}>{savingFruitPrice === p.id ? 'Đang lưu…' : 'Lưu'}</button>
                 </div>
-                <div className="meta" style={{ marginTop: 6 }}>Nhập giá dự kiến/quả rồi Lưu để trang khách hiện lựa chọn “quả”. Để trống/0 rồi Lưu để tắt. Shop vẫn cân và xác nhận lại trước khi giao.</div>
+                <div className="meta" style={{ marginTop: 6 }}>Có giá/quả: giá cố định, <b>không tách đơn</b>. Bán theo quả mà để trống giá: tách phần theo quả để shop cân & xác nhận.</div>
               </td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>
               <td>{productSource.startsWith('sheet') ? <span className="pill">Sửa trong Sheet</span> : <><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Sửa</button> <button className="btn btn-ghost btn-sm" onClick={() => deleteProduct(p.id, p.name)}>Xóa</button></>}</td></tr>)}
           </tbody></table></div>

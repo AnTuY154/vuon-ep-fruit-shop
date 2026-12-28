@@ -211,3 +211,5 @@ th{background:var(--gold-soft)}
 .cart-group{margin-bottom:16px}.cart-group.fruit{background:#fff8e2;border:1px solid #e6c56f;border-radius:18px;padding:12px}
 .cart-group-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px}
 .summary-group-title{font-weight:800;margin:10px 0 4px}.summary-group-title.fruit{color:#8a5a00}
+.zalo-message-box{background:#eef8f0;border:1px solid #9fd3ae;border-radius:18px;padding:16px;margin:16px 0;text-align:left}
+.zalo-message-box textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;color:var(--ink);font:inherit;line-height:1.45;resize:vertical}

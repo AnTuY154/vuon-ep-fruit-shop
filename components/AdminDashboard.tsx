@@ -296,10 +296,10 @@ export default function AdminDashboard({ orders, products }: { orders: Order[]; 
             <li><b>{data.valid.filter((o) => o.status === 'Mới').length}</b><span>đơn mới chưa chuẩn bị</span></li>
             <li><b>{data.deliveryToday.length}</b><span>đơn giao hôm nay chưa hoàn thành</span></li>
             <li><b>{data.deliveryTomorrow.length}</b><span>đơn giao ngày mai</span></li>
-            <li><b>{data.valid.filter((o) => o.requiresWeightConfirmation || o.items.some((i) => i.unit === 'quả') || /theo quả cần cân/i.test(o.note || '')).length}</b><span>đơn có phần theo quả cần cân & xác nhận</span></li>
+            <li><b>{data.valid.filter((o) => o.requiresWeightConfirmation || o.items.some((i) => i.unit === 'quả' && !i.price) || /theo quả cần cân/i.test(o.note || '')).length}</b><span>đơn có phần theo quả cần cân & xác nhận</span></li>
             <li><b>{data.expiredQr.length}</b><span>đơn SePay QR quá hạn chưa thanh toán</span></li>
             <li><b>{outStock.length + lowStock.length}</b><span>mặt hàng hết/sắp hết tồn kho</span></li>
-            <li><b>{products.filter((p) => !p.pricePerFruit).length}</b><span>mặt hàng chưa có giá bán theo quả</span></li>
+            <li><b>{products.filter((p) => !(p.sellByFruit || p.pricePerFruit)).length}</b><span>mặt hàng chưa bật bán theo quả</span></li>
           </ul>
         </article>
       </div>

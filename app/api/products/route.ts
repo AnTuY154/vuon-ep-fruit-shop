@@ -50,6 +50,7 @@ export async function POST(req: Request) {
     name,
     price,
     unit: String(body.unit || 'kg').trim() || 'kg',
+    sellByFruit: Boolean(body.sellByFruit || body.pricePerFruit),
     pricePerFruit: body.pricePerFruit ? Number(body.pricePerFruit) : undefined,
     oldPrice: body.oldPrice ? Number(body.oldPrice) : undefined,
     stock,
