@@ -213,3 +213,44 @@ th{background:var(--gold-soft)}
 .summary-group-title{font-weight:800;margin:10px 0 4px}.summary-group-title.fruit{color:#8a5a00}
 .zalo-message-box{background:#eef8f0;border:1px solid #9fd3ae;border-radius:18px;padding:16px;margin:16px 0;text-align:left}
 .zalo-message-box textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;color:var(--ink);font:inherit;line-height:1.45;resize:vertical}
+
+/* Card nhập nhanh ngay ngoài list + hiệu ứng bay vào giỏ */
+.card-qty{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;width:100%;align-items:stretch}
+.card-qty>button{min-height:46px;border:1px solid #dcc48f;border-radius:13px;background:#fffdf4;color:#6b4a1f;font-size:22px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(90,70,30,.08)}
+.card-qty>button:active{transform:scale(.96)}
+.card-qty>button:disabled{opacity:.38;cursor:not-allowed;transform:none}
+.card-qty label{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;border:1.5px solid #c9a86a;border-radius:13px;background:#fff;padding:0 8px;box-shadow:inset 0 1px 4px rgba(90,70,30,.08)}
+.card-qty label:focus-within{outline:3px solid rgba(201,162,74,.28);border-color:#9d7c2c}
+.card-qty input{width:42px;min-width:0;border:0;outline:0;background:transparent;text-align:right;font:inherit;font-size:19px;font-weight:900;color:#3a2a17;padding:10px 0;-moz-appearance:textfield;appearance:textfield}
+.card-qty input::-webkit-outer-spin-button,.card-qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.card-qty label span{font-size:14px;font-weight:800;color:var(--muted);white-space:nowrap}
+.card-total{min-height:20px;font-size:13.5px;font-weight:800;color:#6b4a1f;line-height:1.35}
+.card-total span{color:#2e7d32}
+.card-add{width:100%;min-height:50px}
+.fly-to-cart{position:fixed;z-index:120;pointer-events:none;overflow:hidden;display:grid;place-items:center;background:#fff8e8;border:2px solid rgba(255,255,255,.9);box-shadow:0 18px 42px rgba(74,52,24,.34);font-size:42px;will-change:transform,opacity}
+.fly-to-cart img{width:100%;height:100%;object-fit:cover;display:block}
+.cart-fly-badge{position:fixed;z-index:121;pointer-events:none;transform:translate(-50%,-50%);background:#2e7d32;color:#fff;border:2px solid #fff;border-radius:999px;padding:4px 9px;font-size:15px;font-weight:900;box-shadow:0 8px 22px rgba(46,125,50,.35);animation:cart-fly-badge .95s ease-out forwards}
+@keyframes cart-fly-badge{0%{opacity:0;transform:translate(-50%,-30%) scale(.65)}18%{opacity:1;transform:translate(-50%,-95%) scale(1.12)}45%{transform:translate(-50%,-135%) scale(1)}100%{opacity:0;transform:translate(-50%,-210%) scale(.92)}}
+.cart-pulse{animation:cart-pulse .52s ease-out}
+@keyframes cart-pulse{0%{transform:scale(1)}35%{transform:scale(1.16)}65%{transform:scale(.96)}100%{transform:scale(1)}}
+.brand-cart.cart-pulse{animation:brand-cart-pulse .52s ease-out}
+@keyframes brand-cart-pulse{0%{transform:translateY(-50%) scale(1)}35%{transform:translateY(-50%) scale(1.16)}65%{transform:translateY(-50%) scale(.96)}100%{transform:translateY(-50%) scale(1)}}
+@media(max-width:640px){
+  .grid{gap:12px}
+  .card-body{padding:14px 9px 16px;gap:8px}
+  .card-body h3{font-size:17px;line-height:1.25;min-height:42px;display:grid;place-items:center}
+  .price{font-size:20px}
+  .pill-unit{padding:10px 0}
+  .card-qty{grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}
+  .card-qty>button{min-height:44px;border-radius:12px}
+  .card-qty label{padding:0 5px;border-radius:12px}
+  .card-qty input{width:34px;font-size:18px;padding:9px 0}
+  .card-qty label span{font-size:12.5px}
+  .card-total{font-size:12.5px;min-height:34px;display:grid;place-items:center}
+  .card-add{min-height:48px;padding-left:6px;padding-right:6px;font-size:14.5px}
+}
+@media(prefers-reduced-motion:reduce){.fly-to-cart{display:none}.cart-pulse,.brand-cart.cart-pulse,.cart-fly-badge{animation:none}}
+
+/* Card nhập nhanh: ảnh thấp hơn để thấy đủ điều khiển sớm trên điện thoại */
+.card-img{height:210px}
+@media(max-width:640px){.card-img{height:150px}}

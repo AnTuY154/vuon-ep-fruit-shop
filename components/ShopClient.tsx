@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Product } from '@/lib/types';
 import { formatVND } from '@/lib/types';
 import { optimizeUrl } from '@/lib/cloudinary';
@@ -17,8 +17,8 @@ import { SHOP_INFO } from '@/lib/shop-info';
  *   đó còn trong modal khi bấm vào thẻ. Pill kg/quả luôn hiện (pill "quả" mờ khi món chưa
  *   có giá/quả trong Sheet — sáng lên ngay khi Anh điền cột Q), không có nhãn trên thẻ
  *   (nhãn chuyển vào modal), nút vàng #c9a24a bo 12px, vừa 1 dòng.
- * - Nút "Thêm vào giỏ" mở modal để khách chọn số lượng rồi mới thêm (theo yêu cầu của Anh);
- *   đơn vị đã chọn trên thẻ được giữ sang modal. Bấm cả thẻ cũng mở modal.
+ * - Card nhập thẳng đơn vị + số lượng ngay ngoài list rồi thêm vào giỏ; ảnh sản phẩm
+ *   bay về giỏ, badge +số lượng và giỏ nảy nhẹ. Bấm ảnh vẫn mở modal xem chi tiết.
  * - Không còn hero mâm lễ, khung mâm lễ, tiêu đề mục, lọc danh mục (chỉ 5 món — tìm kiếm đủ).
  * - Bottom nav nổi 3 mục: Trang chủ / Đơn hàng (mở giỏ) / Tài khoản (trang quản lý).
  */
@@ -51,6 +51,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [selUnit, setSelUnit] = useState<Record<string, string>>({});
+  const [cardQty, setCardQty] = useState<Record<string, number>>({});
+  const [cartPulse, setCartPulse] = useState(false);
+  const [flyBadge, setFlyBadge] = useState<{ id: number; qty: number; x: number; y: number } | null>(null);
+  const headerCartRef = useRef<HTMLButtonElement>(null);
+  const bottomCartRef = useRef<HTMLButtonElement>(null);
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -181,6 +186,66 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
   }
   const chosenUnit = (p: Product) => selUnit[p.id] || p.unit;
+  const maxQtyFor = (p: Product, unit: string) => (unit === 'quả' ? 99 : Math.max(1, p.stock));
+  const qtyFor = (p: Product, unit: string) => Math.min(maxQtyFor(p, unit), Math.max(1, cardQty[cartKey(p.id, unit)] || 1));
+  function setCardQuantity(p: Product, unit: string, qty: number) {
+    const safe = Number.isFinite(qty) ? Math.floor(qty) : 1;
+    setCardQty((current) => ({ ...current, [cartKey(p.id, unit)]: Math.min(maxQtyFor(p, unit), Math.max(1, safe)) }));
+  }
+  function flyToCart(p: Product, qty: number, source?: HTMLElement | null) {
+    const targets = [bottomCartRef.current, headerCartRef.current].filter(Boolean) as HTMLButtonElement[];
+    const target = targets.find((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && getComputedStyle(el).display !== 'none';
+    });
+    const finish = () => {
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      setFlyBadge({ id: Date.now(), qty, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      setCartPulse(true);
+      window.setTimeout(() => setCartPulse(false), 520);
+      window.setTimeout(() => setFlyBadge(null), 950);
+    };
+    if (!source || !target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish();
+      return;
+    }
+    const sourceRect = source.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const img = source.querySelector('img');
+    const clone = document.createElement('div');
+    clone.className = 'fly-to-cart';
+    clone.setAttribute('aria-hidden', 'true');
+    if (img?.currentSrc || img?.src) {
+      const flyImg = document.createElement('img');
+      flyImg.src = img.currentSrc || img.src;
+      flyImg.alt = '';
+      clone.appendChild(flyImg);
+    } else {
+      clone.textContent = p.emoji || '🍎';
+    }
+    const size = Math.min(92, Math.max(58, sourceRect.width * 0.42));
+    clone.style.left = `${sourceRect.left + sourceRect.width / 2 - size / 2}px`;
+    clone.style.top = `${sourceRect.top + Math.min(sourceRect.height / 2, 110) - size / 2}px`;
+    clone.style.width = `${size}px`;
+    clone.style.height = `${size}px`;
+    document.body.appendChild(clone);
+    const dx = targetRect.left + targetRect.width / 2 - (sourceRect.left + sourceRect.width / 2);
+    const dy = targetRect.top + targetRect.height / 2 - (sourceRect.top + Math.min(sourceRect.height / 2, 110));
+    const animation = clone.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, borderRadius: '22px' },
+      { transform: `translate(${dx * 0.48}px, ${dy * 0.42 - 92}px) scale(.62) rotate(-5deg)`, opacity: .96, borderRadius: '26px', offset: .55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.12) rotate(8deg)`, opacity: .25, borderRadius: '999px' },
+    ], { duration: 720, easing: 'cubic-bezier(.22,.75,.25,1)' });
+    animation.onfinish = () => { clone.remove(); finish(); };
+    animation.oncancel = () => clone.remove();
+  }
+  function addFromCard(p: Product, event: React.MouseEvent<HTMLButtonElement>) {
+    const unit = chosenUnit(p);
+    const qty = qtyFor(p, unit);
+    add(p.id, unit, qty);
+    flyToCart(p, qty, event.currentTarget.closest('.card') as HTMLElement | null);
+  }
   async function saveQrImage() {
     if (!success?.payment?.qrUrl || savingQr) return;
     setSavingQr(true); setQrSaveMsg('');
@@ -288,7 +353,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <a className="wordmark serif" href="/">Góc Quả</a>
           <Sprig flip />
         </div>
-        <button type="button" className="icon-btn brand-cart" onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
+        <button ref={headerCartRef} type="button" className={`icon-btn brand-cart${cartPulse ? ' cart-pulse' : ''}`} onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
       </div></header>
 
       <main className="container">
@@ -302,6 +367,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         {loading ? <p>Đang tải trái cây…</p> : filtered.length === 0 ? <p>Không tìm thấy mặt hàng nào khớp. Thử từ khóa khác nhé.</p> : (
           <div className="grid" id="san-pham">{filtered.map((p) => {
             const sel = chosenUnit(p);
+            const qty = qtyFor(p, sel);
+            const inCartQty = cart[cartKey(p.id, sel)] || 0;
+            const lineTotal = unitPrice(p, sel) * qty;
             const img = p.images?.[0] || p.image;
             return (
             <article className="card" key={p.id}>
@@ -317,7 +385,29 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                   <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} aria-pressed={sel === p.unit} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: p.unit }))}>{p.unit}</button>
                   <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} aria-pressed={sel === 'quả'} disabled={!canSellByFruit(p)} title={canSellByFruit(p) ? 'Mua theo quả' : 'Mặt hàng này chưa bán theo quả'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: 'quả' }))}>quả</button>
                 </div>
-                <button type="button" className="btn" style={{ width: '100%' }} onClick={() => { if (p.stock !== 0) openDetail(p); }} disabled={p.stock === 0}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> {p.stock === 0 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
+                <div className="card-qty" aria-label={`Số lượng ${p.name}`}>
+                  <button type="button" onClick={() => setCardQuantity(p, sel, qty - 1)} disabled={p.stock === 0 || qty <= 1} aria-label={`Giảm số lượng ${p.name}`}>−</button>
+                  <label>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={maxQtyFor(p, sel)}
+                      value={qty}
+                      disabled={p.stock === 0}
+                      aria-label={`Nhập số lượng ${p.name} theo ${sel}`}
+                      onChange={(e) => setCardQuantity(p, sel, Number(e.target.value))}
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                    <span>{sel}</span>
+                  </label>
+                  <button type="button" onClick={() => setCardQuantity(p, sel, qty + 1)} disabled={p.stock === 0 || qty >= maxQtyFor(p, sel)} aria-label={`Tăng số lượng ${p.name}`}>＋</button>
+                </div>
+                <div className="card-total" aria-live="polite">
+                  {p.stock === 0 ? 'Hết hàng' : sel === 'quả' && !p.pricePerFruit ? `Thêm ${qty} quả · shop cân & xác nhận` : `Tổng ${formatVND(lineTotal)}`}
+                  {inCartQty > 0 ? <span> · Đã có {inCartQty} {sel} trong giỏ</span> : null}
+                </div>
+                <button type="button" className="btn card-add" onClick={(e) => addFromCard(p, e)} disabled={p.stock === 0}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> {p.stock === 0 ? 'Hết hàng' : `Thêm ${qty} ${sel} vào giỏ`}</button>
               </div>
             </article>
             );
@@ -340,9 +430,12 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
 
       <nav className="bottomnav" aria-label="Điều hướng chính">
         <a href="/" className="active" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg><span>Trang chủ</span></a>
-        <button type="button" onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="12" height="17" rx="2" /><path d="M9 4.5a3 3 0 0 1 6 0" /><path d="M9 11h6M9 15h4" /></svg><span>Đơn hàng</span>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
+        <button ref={bottomCartRef} type="button" className={cartPulse ? 'cart-pulse' : undefined} onClick={() => setCartOpen(true)} aria-label="Mở giỏ hàng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="12" height="17" rx="2" /><path d="M9 4.5a3 3 0 0 1 6 0" /><path d="M9 11h6M9 15h4" /></svg><span>Đơn hàng</span>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}</button>
         <a href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></svg><span>Tài khoản</span></a>
       </nav>
+
+      {flyBadge ? <div key={flyBadge.id} className="cart-fly-badge" style={{ left: flyBadge.x, top: flyBadge.y }} aria-hidden="true">+{flyBadge.qty}</div> : null}
+      <span className="sr-only" role="status" aria-live="polite">{cartCount > 0 ? `Giỏ hàng có ${cartCount} sản phẩm` : ''}</span>
 
       {detail && (
         <div className="modal" role="dialog" aria-label={detail.name}><div className="overlay" onClick={() => setDetail(null)} />
@@ -371,7 +464,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             ) : detailUnit === 'quả' && detail.pricePerFruit ? <p className="meta">Giá cố định theo quả — đơn không tách phần này.</p> : null}
             <div className="qty"><button onClick={() => setDetailQty(Math.max(1, detailQty - 1))}>−</button><b>{detailQty} {detailUnit}</b><button onClick={() => setDetailQty(Math.min(detailMaxQty, detailQty + 1))}>＋</button>
               <span style={{ marginLeft: 'auto', fontWeight: 800 }}>{detailUnit === 'quả' && !detail.pricePerFruit ? 'Chờ cân/xác nhận' : formatVND(unitPrice(detail, detailUnit) * detailQty)}</span></div>
-            <button className="btn" style={{ width: '100%', marginTop: 16 }} onClick={() => { add(detail.id, detailUnit, detailQty); setDetail(null); setCartOpen(true); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> Thêm {detailQty} {detailUnit} vào giỏ</button>
+            <button className="btn" style={{ width: '100%', marginTop: 16 }} onClick={(e) => { add(detail.id, detailUnit, detailQty); setDetail(null); window.setTimeout(() => flyToCart(detail, detailQty, e.currentTarget.closest('.modal-card') as HTMLElement | null), 30); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> Thêm {detailQty} {detailUnit} vào giỏ</button>
           </div>
         </div>
       )}
