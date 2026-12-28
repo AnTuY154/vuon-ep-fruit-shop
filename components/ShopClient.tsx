@@ -64,7 +64,15 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [form, setForm] = useState({ customerName: '', phone: '', address: '', deliveryDate: '', paymentMethod: 'COD' as 'COD' | 'Chuyển khoản' | 'SePay QR', note: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState<{ id: string; total: number; sheetMsg: string } | null>(null);
+  const [success, setSuccess] = useState<{
+    id: string; total: number; sheetMsg: string;
+    payment?: {
+      paymentCode: string; amount: number; expiresAt: string | null; qrUrl: string | null;
+      bankCode: string; accountNumber: string; accountHolder: string;
+    } | null;
+    paid?: boolean; expired?: boolean;
+  } | null>(null);
+  const [nowMs, setNowMs] = useState(Date.now());
 
   useEffect(() => {
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
@@ -84,6 +92,21 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     return () => window.removeEventListener('keydown', onKey);
   }, [success, checkoutOpen, cartOpen, detail]);
   useEffect(() => { const locked = !!(detail || cartOpen || checkoutOpen || success); document.body.style.overflow = locked ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [detail, cartOpen, checkoutOpen, success]);
+  // Đơn SePay QR: đếm ngược hạn thanh toán + hỏi server mỗi 5 giây xem tiền về chưa.
+  useEffect(() => {
+    if (!success?.payment || success.paid) return;
+    const tick = window.setInterval(() => setNowMs(Date.now()), 1000);
+    const check = async () => {
+      try {
+        const r = await fetch(`/api/payment-status?orderId=${encodeURIComponent(success.id)}&code=${encodeURIComponent(success.payment!.paymentCode)}`);
+        const d = await r.json().catch(() => ({}));
+        if (d?.ok) setSuccess((s) => (s ? { ...s, paid: d.paid === true, expired: d.expired === true } : s));
+      } catch { /* mạng chập chờn: lần poll sau thử lại */ }
+    };
+    const poll = window.setInterval(check, 5000);
+    check();
+    return () => { window.clearInterval(tick); window.clearInterval(poll); };
+  }, [success?.id, success?.payment?.paymentCode, success?.paid]);
 
   const filtered = products.filter((p) =>
     q.trim() === '' || (p.name + p.origin + p.desc).toLowerCase().includes(q.toLowerCase()));
@@ -118,7 +141,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         body: JSON.stringify({ ...form, items: cartItems.map((x) => ({ id: x.p.id, qty: x.qty, unit: x.unit })) }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Đặt hàng thất bại.');
-      setSuccess({ id: d.order.id, total: d.order.total, sheetMsg: d.sheet?.message || '' });
+      setSuccess({ id: d.order.id, total: d.order.total, sheetMsg: d.sheet?.message || '', payment: d.payment || null, paid: false, expired: false });
+      setNowMs(Date.now());
       setCart({}); setCheckoutOpen(false); setCartOpen(false);
     } catch (err) { setError((err as Error).message); } finally { setSubmitting(false); }
   }
@@ -267,8 +291,36 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         <div className="modal"><div className="overlay" onClick={() => setSuccess(null)} />
           <div className="modal-card"><div className="ok-box">
             <div className="ok-mark">✓</div>
-            <h2 className="serif">Đặt hàng thành công!</h2>
+            <h2 className="serif">{success.payment && !success.paid ? 'Đơn đã tạo — quét QR để thanh toán' : 'Đặt hàng thành công!'}</h2>
             <p>Mã đơn của bạn: <b>{success.id}</b><br />Tổng tiền: <b>{formatVND(success.total)}</b><br />Shop sẽ gọi xác nhận trước khi giao.</p>
+            {success.payment ? (
+              success.paid ? (
+                <p style={{ color: '#2e7d32', fontWeight: 800 }}>Đã nhận thanh toán. Cảm ơn bạn!</p>
+              ) : (
+                <div>
+                  {success.payment.qrUrl ? (
+                    <img src={success.payment.qrUrl} alt={`QR thanh toán đơn ${success.id}`} style={{ width: 'min(300px, 100%)', height: 'auto', borderRadius: 16, border: '1px solid var(--line)' }} />
+                  ) : null}
+                  <p style={{ margin: '12px 0 4px' }}>
+                    {success.payment.bankCode} · <b>{success.payment.accountNumber}</b>
+                    {success.payment.accountHolder ? <><br />{success.payment.accountHolder}</> : null}
+                    <br />Nội dung chuyển khoản: <b>{success.payment.paymentCode}</b>
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => navigator.clipboard?.writeText(success.payment!.paymentCode).catch(() => {})}
+                  >
+                    Sao chép nội dung chuyển khoản
+                  </button>
+                  <p className="meta" style={{ marginTop: 10 }}>
+                    {success.expired
+                      ? 'Mã QR đã hết hạn hiển thị. Nếu bạn đã chuyển khoản, shop vẫn đối soát theo mã trên; chưa chuyển thì liên hệ shop để tạo mã mới.'
+                      : `Đang chờ thanh toán${success.payment.expiresAt ? ` — còn ${Math.max(0, Math.floor((Date.parse(success.payment.expiresAt) - nowMs) / 60000))}:${String(Math.max(0, Math.floor(((Date.parse(success.payment.expiresAt) - nowMs) % 60000) / 1000))).padStart(2, '0')}` : ''}. Giữ nguyên nội dung ${success.payment.paymentCode} để hệ thống tự xác nhận.`}
+                  </p>
+                </div>
+              )
+            ) : null}
             <p className="meta">{success.sheetMsg}</p>
             <button className="btn" onClick={() => setSuccess(null)}>Tiếp tục mua sắm</button>
           </div></div>

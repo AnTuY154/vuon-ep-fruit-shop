@@ -44,9 +44,16 @@ export function getOrders(): Order[] {
 export function saveOrders(list: Order[]) {
   writeJson('orders.json', list);
 }
-export function nextOrderId(): string {
+export function nextOrderId(existingIds: Iterable<string> = []): string {
   const d = new Date();
   const date = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const count = getOrders().filter((o) => o.id.includes(date)).length + 1;
-  return `VE-${date}-${String(count).padStart(4, '0')}`;
+  const existing = new Set([...getOrders().map((o) => o.id), ...existingIds]);
+  // Hậu tố ngẫu nhiên 6 số thay bộ đếm local: trên Vercel mỗi instance có /tmp
+  // riêng nên bộ đếm theo file local có thể sinh trùng mã đơn giữa các instance.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const suffix = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
+    const id = `VE-${date}-${suffix}`;
+    if (!existing.has(id)) return id;
+  }
+  return `VE-${date}-${Date.now().toString().slice(-6)}`;
 }

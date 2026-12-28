@@ -44,6 +44,16 @@ export type Order = {
   total: number;
   paymentMethod: 'COD' | 'Chuyển khoản' | 'SePay QR';
   paymentStatus: 'Chưa thanh toán' | 'Đã thanh toán';
+  /** Mã nội dung chuyển khoản SePay, VD DH0123456789. Chỉ có với đơn SePay QR. */
+  paymentCode?: string;
+  /** Hạn khách nên thanh toán QR (ISO). Tiền về sau hạn vẫn được ghi nhận để shop xử lý. */
+  paymentExpiresAt?: string;
+  /** ID giao dịch SePay đã khớp với đơn (chống xử lý webhook trùng). */
+  paymentTransactionId?: string;
+  /** Số tiền thực nhận từ webhook SePay. */
+  paidAmount?: number;
+  /** Thời gian webhook xác nhận đã nhận tiền (ISO). */
+  paidAt?: string;
   status: 'Mới' | 'Đang chuẩn bị' | 'Đang giao' | 'Hoàn thành' | 'Đã hủy';
   note: string;
   source: 'Web' | 'Admin';
@@ -55,6 +65,8 @@ export const SHEET_COLUMNS = [
   'Ngày giao mong muốn', 'Mặt hàng (tên + SL)', 'Tổng số lượng', 'Đơn giá',
   'Thành tiền từng món', 'Tổng tiền', 'Phương thức TT', 'Trạng thái TT',
   'Trạng thái đơn', 'Ghi chú', 'Nguồn',
+  // Cột R–V phục vụ SePay: mã nội dung chuyển khoản + dấu vết giao dịch để chống trùng.
+  'Mã thanh toán', 'Hạn thanh toán', 'Mã giao dịch SePay', 'Số tiền đã nhận', 'Thời gian thanh toán',
 ];
 
 export function formatVND(n: number) {

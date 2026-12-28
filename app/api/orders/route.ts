@@ -3,6 +3,7 @@ import { getOrders, getProducts, nextOrderId, saveOrders, saveProducts } from '@
 import { appendOrderToSheet, getSheetOrders, getSheetProducts, updateSheetOrderStatus } from '@/lib/sheets';
 import type { Order, OrderItem, Product } from '@/lib/types';
 import { requireAdmin } from '@/lib/admin-auth';
+import { generatePaymentCode, paymentExpiryIso, paymentInfoForOrder, sepayConfig } from '@/lib/sepay';
 
 /** Danh mục bán thật: Sheet (tab SanPham) đè local theo id, món chỉ có local vẫn giữ. */
 async function getCatalog(): Promise<Product[]> {
@@ -38,10 +39,26 @@ export async function POST(req: Request) {
   if (!address?.trim()) return NextResponse.json({ ok: false, error: 'Vui lòng nhập địa chỉ giao hàng.' }, { status: 400 });
   if (!deliveryDate) return NextResponse.json({ ok: false, error: 'Vui lòng chọn ngày giao hàng.' }, { status: 400 });
   if (!items?.length) return NextResponse.json({ ok: false, error: 'Giỏ hàng đang trống.' }, { status: 400 });
+  const method = (paymentMethod || 'COD') as Order['paymentMethod'];
+  if (!['COD', 'Chuyển khoản', 'SePay QR'].includes(method)) {
+    return NextResponse.json({ ok: false, error: 'Phương thức thanh toán không hợp lệ.' }, { status: 400 });
+  }
+  if (method === 'SePay QR') {
+    const cfg = sepayConfig();
+    if (!cfg.qrConfigured || !cfg.webhookConfigured) {
+      return NextResponse.json(
+        { ok: false, error: 'Thanh toán SePay QR đang được cấu hình. Bạn chọn COD hoặc liên hệ shop nhé.' },
+        { status: 503 },
+      );
+    }
+  }
 
   const products = await getCatalog();
   const orderItems: OrderItem[] = [];
   for (const it of items) {
+    if (!Number.isFinite(it.qty) || it.qty <= 0) {
+      return NextResponse.json({ ok: false, error: 'Số lượng mặt hàng không hợp lệ.' }, { status: 400 });
+    }
     const p = products.find((x) => x.id === it.id);
     if (!p) return NextResponse.json({ ok: false, error: `Mặt hàng không còn bán: ${it.id}` }, { status: 400 });
     // Đơn vị khách chọn: đơn vị gốc (kg/hộp...) hoặc "quả" khi món đó có giá/quả.
@@ -62,9 +79,13 @@ export async function POST(req: Request) {
   }
   const subtotal = orderItems.reduce((s, x) => s + x.total, 0);
   const shippingFee = subtotal >= 300000 ? 0 : 20000;
+  // Đọc đơn Sheet để tránh trùng mã đơn/mã thanh toán giữa các instance Vercel.
+  const sheetOrders = await getSheetOrders().catch(() => []);
+  const localOrders = getOrders();
+  const createdAt = new Date();
   const order: Order = {
-    id: nextOrderId(),
-    createdAt: new Date().toISOString(),
+    id: nextOrderId(sheetOrders.map((o) => o.id)),
+    createdAt: createdAt.toISOString(),
     deliveryDate,
     customerName: customerName.trim(),
     phone: phone.trim(),
@@ -74,12 +95,15 @@ export async function POST(req: Request) {
     subtotal,
     shippingFee,
     total: subtotal + shippingFee,
-    paymentMethod: (paymentMethod as Order['paymentMethod']) || 'COD',
+    paymentMethod: method,
     // Đơn mới luôn là 'Chưa thanh toán' — kể cả Chuyển khoản / SePay QR.
-    // Trước đây code ghi 'Đã thanh toán' ngay khi tạo đơn, trước khi tiền về.
-    // Chỉ đổi sang 'Đã thanh toán' khi shop xác nhận đã nhận tiền (trang /admin
-    // đã có nút đổi trạng thái thanh toán qua PATCH /api/orders/[id]).
+    // Chỉ webhook SePay đã xác thực HMAC + khớp mã/số tiền, hoặc admin xác nhận
+    // tay, mới đổi sang 'Đã thanh toán'.
     paymentStatus: 'Chưa thanh toán',
+    paymentCode: method === 'SePay QR'
+      ? generatePaymentCode([...localOrders, ...sheetOrders].map((o) => o.paymentCode || '').filter(Boolean))
+      : undefined,
+    paymentExpiresAt: method === 'SePay QR' ? paymentExpiryIso(createdAt) : undefined,
     status: 'Mới',
     note: (note || '').trim(),
     source: 'Web',
@@ -87,7 +111,7 @@ export async function POST(req: Request) {
 
   // 1) Lưu local + trừ tồn kho (trên Vercel ghi file có thể thất bại — đã xử lý
   //    trong lib/db.ts: ghi /tmp, không được thì bỏ qua; đơn vẫn ghi vào Sheet ở bước 2)
-  const orders = getOrders();
+  const orders = localOrders;
   orders.push(order);
   try {
     saveOrders(orders);
@@ -101,9 +125,9 @@ export async function POST(req: Request) {
     console.warn('[orders] lưu local thất bại, đơn vẫn ghi vào Sheet:', (e as Error).message);
   }
 
-  // 2) Ghi vào Google Sheet — hiện mặc định thành công (mock), xem lib/sheets.ts
+  // 2) Ghi vào Google Sheet qua Apps Script (đơn SePay kèm mã thanh toán cột R).
   const sheet = await appendOrderToSheet(order);
-  return NextResponse.json({ ok: true, order, sheet }, { status: 201 });
+  return NextResponse.json({ ok: true, order, sheet, payment: paymentInfoForOrder(order) }, { status: 201 });
 }
 
 export async function PATCH(req: Request) {

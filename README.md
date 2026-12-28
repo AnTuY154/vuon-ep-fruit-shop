@@ -23,7 +23,20 @@ npm run dev                  # mở http://localhost:3000
 - API: `POST /api/orders` — validate tên, SĐT (10 số), địa chỉ, ngày giao, giỏ hàng → lưu `data/orders.json` → gọi `lib/sheets.ts` để ghi Sheet. Đổi trạng thái đơn: `PATCH /api/orders/:id` (hoặc `PATCH /api/orders` với `{id, status}` trong body).
 - Đơn hàng: `POST /api/orders` lưu local + ghi Sheet thật khi có `GOOGLE_SHEET_WEBHOOK_URL` (Apps Script) trong `.env.local`.
 - **Mặt hàng từ Sheet tab `SanPham`**: `GET /api/products` ưu tiên đọc tab `SanPham` (14 cột: ID, Tên, Giá, Đơn vị, Giá cũ, Tồn kho, Danh mục, Xuất xứ, Mùa, Nhãn, Emoji, Ảnh, Mô tả, Đánh giá) qua gviz khi có `GOOGLE_SHEET_ID` (Sheet chia sẻ "ai có link đều xem được"), hoặc qua Apps Script `GET ?action=products`. Chưa cấu hình → fallback `data/products.json` local. File mẫu import: `SanPham-mau.csv` ở gốc repo. Khi nguồn là Sheet, trang Admin chỉ xem danh sách (sửa giá/tồn kho trực tiếp trong Sheet).
-- Cột Sheet (17 cột, đúng thứ tự) — xem `lib/types.ts` → `SHEET_COLUMNS`.
+- Cột Sheet DonHang (22 cột: 17 cột đơn hàng + 5 cột SePay R–V, đúng thứ tự) — xem `lib/types.ts` → `SHEET_COLUMNS`.
+
+## Thanh toán SePay QR (gói Free, 1 webhook)
+
+- Đơn chọn **SePay QR** được sinh mã nội dung `DH` + 10 chữ số, QR động đúng
+  số tiền và màn hình chờ thanh toán tự kiểm tra trạng thái mỗi 5 giây.
+- Webhook nhận tại `POST /api/sepay/webhook`, xác thực HMAC-SHA256 trên raw
+  body, kiểm tra tài khoản/VA + mã thanh toán + số tiền, chống trùng theo
+  transaction ID. Thiếu tiền không tự đánh dấu đã thanh toán.
+- Biến môi trường trên Vercel: `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER`,
+  `SEPAY_ACCOUNT_HOLDER`, `SEPAY_WEBHOOK_SECRET`, `SEPAY_PAYMENT_PREFIX=DH`,
+  `SEPAY_PAYMENT_TTL_MINUTES=30`. Không commit secret thật.
+- Apps Script cần action `updatePaymentStatus` + `recordSePayPayment` và cột
+  R–V trong tab DonHang — xem `APPS-SCRIPT-UPDATE-PAYMENT.md`.
 
 ## File hướng dẫn cho Anh
 

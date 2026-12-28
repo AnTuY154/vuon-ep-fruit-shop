@@ -122,7 +122,7 @@ export default function Admin() {
                 <td><b>{o.customerName}</b><br />{o.phone}<br /><span className="meta">{o.address}</span>{o.note ? <><br /><span className="meta">📝 {o.note}</span></> : null}</td>
                 <td>{o.items.map((i) => <div key={i.productId}>{i.name} × {i.qty} {i.unit} — {formatVND(i.total)}</div>)}</td>
                 <td><b>{formatVND(o.total)}</b><br /><span className="meta">Ship {o.shippingFee === 0 ? '0đ' : formatVND(o.shippingFee)}</span></td>
-                <td>{o.paymentMethod}<br /><select value={o.paymentStatus} onChange={(e) => updatePaymentStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }} aria-label={`Trạng thái thanh toán đơn ${o.id}`}><option>Chưa thanh toán</option><option>Đã thanh toán</option></select></td>
+                <td>{o.paymentMethod}<br /><select value={o.paymentStatus} onChange={(e) => updatePaymentStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }} aria-label={`Trạng thái thanh toán đơn ${o.id}`}><option>Chưa thanh toán</option><option>Đã thanh toán</option></select>{o.paymentCode ? <><br /><span className="meta">Mã CK: {o.paymentCode}</span></> : null}{o.paymentTransactionId ? <><br /><span className="meta">SePay #{o.paymentTransactionId}{o.paidAmount ? ` · ${formatVND(o.paidAmount)}` : ''}</span></> : null}</td>
                 <td><select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
               </tr>)}
             </tbody></table></div>
@@ -177,6 +177,7 @@ export default function Admin() {
           <p><b>Đơn hàng:</b> {settings?.sheet?.label}</p>
           <p><b>Mặt hàng:</b> {settings?.products?.label}</p>
           <p><b>Ảnh sản phẩm:</b> {settings?.cloudinary?.label || '…'}</p>
+          <p><b>SePay:</b> {settings?.sepay?.label || '…'}{settings?.sepay?.webhookPath ? <><br /><span className="meta">Webhook: {settings.sepay.webhookPath} · Hạn QR: {settings.sepay.ttlMinutes} phút</span></> : null}</p>
           <h4>Tab SanPham — danh sách mặt hàng</h4>
           <p>{settings?.sanPhamColumns?.map((c: string, i: number) => <span key={c} className="pill" style={{ margin: '2px' }}>{i + 1}. {c}</span>)}</p>
           <h4>Tab DonHang — đơn hàng</h4>

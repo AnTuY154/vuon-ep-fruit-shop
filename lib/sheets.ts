@@ -67,7 +67,8 @@ function parseSheetDateTime(dateStr: string, timeStr: string): string | null {
 
 function rowToOrder(row: string[]): Order | null {
   const [id, date, time, customerName, phone, address, deliveryDate, itemsStr,
-    totalQty, unitPrice, itemTotals, total, paymentMethod, paymentStatus, status, note, source] = row;
+    totalQty, unitPrice, itemTotals, total, paymentMethod, paymentStatus, status, note, source,
+    paymentCode, paymentExpiresAt, paymentTransactionId, paidAmount, paidAt] = row;
   if (!id || !customerName) return null;
   const createdAt = parseSheetDateTime(date, time) || new Date().toISOString();
   // "Thành tiền từng món" = tiền hàng, "Tổng tiền" = tiền hàng + ship.
@@ -88,6 +89,11 @@ function rowToOrder(row: string[]): Order | null {
     total: grandTotal,
     paymentMethod: (String(paymentMethod || 'COD').trim() as Order['paymentMethod']) || 'COD',
     paymentStatus: (String(paymentStatus || 'Chưa thanh toán').trim() as Order['paymentStatus']) || 'Chưa thanh toán',
+    paymentCode: String(paymentCode || '').trim().toUpperCase() || undefined,
+    paymentExpiresAt: String(paymentExpiresAt || '').trim() || undefined,
+    paymentTransactionId: String(paymentTransactionId || '').trim() || undefined,
+    paidAmount: toNum(paidAmount, 0) > 0 ? toNum(paidAmount, 0) : undefined,
+    paidAt: String(paidAt || '').trim() || undefined,
     status: (String(status || 'Mới').trim() as Order['status']) || 'Mới',
     note: String(note || '').trim(),
     source: 'Web',
@@ -128,6 +134,53 @@ export async function updateSheetPaymentStatus(id: string, paymentStatus: string
     return d.ok === true || d.updated === true;
   } catch {
     return false;
+  }
+}
+
+export type SheetSePayResult = {
+  ok: boolean;
+  matched: boolean;
+  duplicate?: boolean;
+  amountMismatch?: boolean;
+  orderId?: string;
+  paymentStatus?: string;
+  message?: string;
+};
+
+/**
+ * Ghi giao dịch SePay vào Sheet qua Apps Script action `recordSePayPayment`.
+ * Apps Script là lớp bền vững: tìm đơn theo cột R (Mã thanh toán), chống trùng
+ * theo cột T (Mã giao dịch SePay), kiểm tra số tiền rồi mới ghi cột N/U/V.
+ * Trả null khi chưa cấu hình webhook hoặc Apps Script chưa hỗ trợ action này.
+ */
+export async function recordSheetSePayPayment(input: {
+  paymentCode: string;
+  transactionId: string;
+  amount: number;
+  paidAt: string;
+}): Promise<SheetSePayResult | null> {
+  const url = process.env.GOOGLE_SHEET_WEBHOOK_URL;
+  if (!url) return null;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'recordSePayPayment', ...input }),
+    });
+    if (!res.ok) return null;
+    const d = await res.json().catch(() => null);
+    if (!d || typeof d !== 'object' || !('matched' in d)) return null;
+    return {
+      ok: d.ok === true,
+      matched: d.matched === true,
+      duplicate: d.duplicate === true,
+      amountMismatch: d.amountMismatch === true,
+      orderId: typeof d.orderId === 'string' ? d.orderId : undefined,
+      paymentStatus: typeof d.paymentStatus === 'string' ? d.paymentStatus : undefined,
+      message: typeof d.message === 'string' ? d.message : undefined,
+    };
+  } catch {
+    return null;
   }
 }
 

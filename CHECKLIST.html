@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 <label><input type="checkbox"><span><b>Giá thật + tồn kho</b> từng món (giá mẫu hiện tại chỉ để test: xoài 85k/kg, cam 35k/kg…).</span></label>
 <label><input type="checkbox"><span><b>Ảnh thật</b> từng loại quả (chụp ban ngày, nền trắng) — gửi link ảnh hoặc file, mình thay vào <code>data/products.json</code>.</span></label>
 <label><input type="checkbox"><span><b>Phí ship + khu vực giao</b>: hiện miễn phí ship đơn ≥300k, còn lại 20k. Muốn đổi thì nói mình.</span></label>
-<label><input type="checkbox"><span><b>Thanh toán thật</b>: số tài khoản / mã QR SePay (nếu dùng Chuyển khoản / SePay QR) — hiện 2 hình thức này đang tạm mặc định “đã thanh toán”.</span></label>
+<label><input type="checkbox"><span><b>Thanh toán SePay QR</b>: đặt trên Vercel <code>SEPAY_BANK_CODE</code>, <code>SEPAY_ACCOUNT_NUMBER</code>, <code>SEPAY_ACCOUNT_HOLDER</code>, <code>SEPAY_WEBHOOK_SECRET</code>; sửa webhook duy nhất của gói Free sang <code>https://vuon-ep-fruit-shop.vercel.app/api/sepay/webhook</code> (HMAC-SHA256, tiền vào, mã <code>DH</code>); dán Apps Script theo <code>APPS-SCRIPT-UPDATE-PAYMENT.md</code> rồi chuyển thử đúng số tiền/nội dung.</span></label>
 <label><input type="checkbox"><span><b>Tên shop, SĐT, địa chỉ</b> muốn hiện ở chân trang (hiện đang để chung chung “Góc Quả”).</span></label>
 </div>
 </div>
