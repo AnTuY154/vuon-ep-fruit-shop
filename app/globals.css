@@ -204,3 +204,10 @@ th{background:var(--gold-soft)}
 @media(max-width:560px){.kpi-grid{grid-template-columns:1fr}.dash-head h2{font-size:27px}.kpi-card strong{font-size:26px}.dash-panel{padding:16px}.mini-table>div{gap:10px}}
 
 @media(max-width:640px){.admin-title{display:none}.topbar-in{justify-content:flex-start}.topbar-in .logo{white-space:nowrap;margin-right:auto}}
+
+/* Mua theo quả: giá dự kiến, shop cân và xác nhận lại */
+.fruit-confirm-note{background:#fff4d6;border:1px solid #e6c56f;border-radius:14px;padding:12px 14px;margin:12px 0;color:var(--ink)}
+.fruit-confirm-note a{font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.cart-group{margin-bottom:16px}.cart-group.fruit{background:#fff8e2;border:1px solid #e6c56f;border-radius:18px;padding:12px}
+.cart-group-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px}
+.summary-group-title{font-weight:800;margin:10px 0 4px}.summary-group-title.fruit{color:#8a5a00}

@@ -333,6 +333,32 @@ export async function appendProductToSheet(product: Product): Promise<SheetProdu
   }
 }
 
+
+/** Cập nhật cột Q Giá/quả cho sản phẩm đã có trong Sheet. price=null/0 = tắt bán theo quả. */
+export async function updateSheetPricePerFruit(id: string, pricePerFruit: number | null): Promise<SheetProductResult> {
+  const url = process.env.GOOGLE_SHEET_WEBHOOK_URL;
+  if (!url) return { ok: false, message: 'Chưa cấu hình Apps Script webhook để ghi Sheet.' };
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'updatePricePerFruit', id, pricePerFruit }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || d.ok !== true) {
+      return { ok: false, message: d.error || d.message || `Apps Script trả ${res.status}.` };
+    }
+    clearSheetProductsCache();
+    return {
+      ok: true,
+      message: d.message || 'Đã cập nhật giá theo quả trong Google Sheet.',
+      row: typeof d.row === 'number' ? d.row : undefined,
+    };
+  } catch (err) {
+    return { ok: false, message: `Không ghi được Sheet: ${(err as Error).message}` };
+  }
+}
+
 /**
  * Lấy mặt hàng từ tab SanPham. Trả null khi chưa cấu hình hoặc Sheet lỗi —
  * lúc đó /api/products tự fallback về data/products.json local.

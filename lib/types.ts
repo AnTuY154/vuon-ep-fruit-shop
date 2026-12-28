@@ -40,6 +40,11 @@ export type Order = {
   items: OrderItem[];
   totalQty: number;
   subtotal: number;
+  /** Phần mua theo đơn vị gốc (kg/hộp), giá đã chốt. */
+  regularSubtotal?: number;
+  /** Phần mua theo quả, tiền tạm tính; shop cân và xác nhận lại trước khi giao/thanh toán phần này. */
+  fruitEstimatedTotal?: number;
+  requiresWeightConfirmation?: boolean;
   shippingFee: number;
   /** Khoảng cách giao hàng ước tính từ shop (km), tính phía server theo địa chỉ. */
   shippingDistanceKm?: number;

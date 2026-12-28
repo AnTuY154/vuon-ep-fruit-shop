@@ -64,6 +64,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<{
     id: string; total: number; sheetMsg: string;
+    regularItems?: { name: string; qty: number; unit: string; total: number }[];
+    fruitItems?: { name: string; qty: number; unit: string; total: number }[];
+    regularSubtotal?: number; fruitEstimatedTotal?: number; shippingFee?: number;
     payment?: {
       paymentCode: string; amount: number; expiresAt: string | null; qrUrl: string | null;
       bankCode: string; accountNumber: string; accountHolder: string;
@@ -157,6 +160,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     const u = unit || p.unit;
     return { p, qty, unit: u, price: unitPrice(p, u), key };
   }).filter((x): x is NonNullable<typeof x> => !!x);
+  const regularCartItems = cartItems.filter((x) => x.unit !== 'quả');
+  const fruitCartItems = cartItems.filter((x) => x.unit === 'quả');
+  const regularSubtotal = regularCartItems.reduce((s, x) => s + x.price * x.qty, 0);
+  const fruitEstimatedTotal = fruitCartItems.reduce((s, x) => s + x.price * x.qty, 0);
+  const hasFruitItems = fruitCartItems.length > 0;
   const subtotal = cartItems.reduce((s, x) => s + x.price * x.qty, 0);
   const quoteForAddress = shippingQuote && shippingQuote.address === form.address.trim() ? shippingQuote : null;
   const ship = quoteForAddress?.shippingFee ?? null;
@@ -217,10 +225,16 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     e.preventDefault(); setError(''); setSubmitting(true);
     try {
       const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, items: cartItems.map((x) => ({ id: x.p.id, qty: x.qty, unit: x.unit })) }) });
+        body: JSON.stringify({ ...form, paymentMethod: hasFruitItems && form.paymentMethod === 'SePay QR' ? 'COD' : form.paymentMethod, items: cartItems.map((x) => ({ id: x.p.id, qty: x.qty, unit: x.unit })) }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Đặt hàng thất bại.');
-      setSuccess({ id: d.order.id, total: d.order.total, sheetMsg: d.sheet?.message || '', payment: d.payment || null, paid: false, expired: false });
+      setSuccess({
+        id: d.order.id, total: d.order.total, sheetMsg: d.sheet?.message || '', payment: d.payment || null, paid: false, expired: false,
+        regularItems: (d.order.items || []).filter((x: any) => x.unit !== 'quả'),
+        fruitItems: (d.order.items || []).filter((x: any) => x.unit === 'quả'),
+        regularSubtotal: d.order.regularSubtotal, fruitEstimatedTotal: d.order.fruitEstimatedTotal,
+        shippingFee: d.order.shippingFee,
+      });
       setQrSaveMsg('');
       setNowMs(Date.now());
       setCart({}); setCheckoutOpen(false); setCartOpen(false);
@@ -261,6 +275,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               <div className="card-body">
                 <h3>{p.name}</h3>
                 <div className="price-row"><span className="price serif">{formatVND(unitPrice(p, sel))}</span></div>
+                {sel === 'quả' && p.pricePerFruit ? <div className="meta">Giá dự kiến/quả · shop cân & xác nhận lại</div> : null}
                 <div className="unit-pills" role="group" aria-label={`Chọn đơn vị cho ${p.name}`}>
                   <button type="button" className={sel === p.unit ? 'pill-unit active' : 'pill-unit'} aria-pressed={sel === p.unit} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: p.unit }))}>{p.unit}</button>
                   <button type="button" className={sel === 'quả' ? 'pill-unit active' : 'pill-unit'} aria-pressed={sel === 'quả'} disabled={!p.pricePerFruit} title={p.pricePerFruit ? 'Mua theo quả' : 'Chưa có giá/quả — shop cập nhật sau'} onClick={() => setSelUnit((s) => ({ ...s, [p.id]: 'quả' }))}>quả</button>
@@ -311,6 +326,12 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               <button type="button" className={detailUnit === detail.unit ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === detail.unit} onClick={() => { setDetailUnit(detail.unit); setDetailQty(1); }}>{detail.unit}</button>
               <button type="button" className={detailUnit === 'quả' ? 'pill-unit active' : 'pill-unit'} aria-pressed={detailUnit === 'quả'} disabled={!detail.pricePerFruit} title={detail.pricePerFruit ? 'Mua theo quả' : 'Chưa có giá/quả — shop cập nhật sau'} onClick={() => { setDetailUnit('quả'); setDetailQty(1); }}>quả</button>
             </div>
+            {detailUnit === 'quả' && detail.pricePerFruit ? (
+              <div className="fruit-confirm-note">
+                <b>Mua theo quả: giá trên là giá dự kiến.</b><br />
+                Shop sẽ cân quả thật và gọi/Zalo xác nhận tiền cuối trước khi giao. Cần hỏi nhanh, bạn gọi <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a> hoặc <a href={SHOP_INFO.zaloHref} target="_blank" rel="noreferrer">nhắn Zalo</a>.
+              </div>
+            ) : null}
             <div className="qty"><button onClick={() => setDetailQty(Math.max(1, detailQty - 1))}>−</button><b>{detailQty} {detailUnit}</b><button onClick={() => setDetailQty(Math.min(detailMaxQty, detailQty + 1))}>＋</button>
               <span style={{ marginLeft: 'auto', fontWeight: 800 }}>{formatVND(unitPrice(detail, detailUnit) * detailQty)}</span></div>
             <button className="btn" style={{ width: '100%', marginTop: 16 }} onClick={() => { add(detail.id, detailUnit, detailQty); setDetail(null); setCartOpen(true); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg> Thêm {detailQty} {detailUnit} vào giỏ</button>
@@ -323,19 +344,28 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <aside className="panel" aria-label="Giỏ hàng">
             <h2 className="serif">Giỏ hàng của bạn</h2>
             {cartItems.length === 0 ? <p>Giỏ đang trống. Chọn vài loại quả tươi nhé.</p> : <>
-              {cartItems.map(({ p, qty, unit, price, key }) => {
-                const thumb = p.images?.[0] || p.image;
-                return (
-                <div className="line-item" key={key}>
-                  {thumb ? <img className="thumb" src={optimizeUrl(thumb, 200)} alt={p.name} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                    : <span className="thumb-ph">{p.name.charAt(0)}</span>}
-                  <div style={{ flex: 1 }}><b>{p.name}</b><br /><span className="meta">{formatVND(price)} /{unit}</span><br /><button type="button" className="link-remove" onClick={() => setQty(key, 0)} aria-label={`Xóa ${p.name} khỏi giỏ`}>Xóa</button></div>
-                  <div className="qty"><button onClick={() => setQty(key, qty - 1)}>−</button><b>{qty}</b><button onClick={() => setQty(key, qty + 1)}>＋</button></div>
-                  <b style={{ minWidth: 80, textAlign: 'right' }}>{formatVND(price * qty)}</b>
-                </div>
-                );
-              })}
-              <div className="total-row"><span>Tạm tính</span><b>{formatVND(subtotal)}</b></div>
+              {[
+                { title: 'Phần giá đã chốt', items: regularCartItems, total: regularSubtotal, fruit: false },
+                { title: 'Theo quả — shop cân & xác nhận lại', items: fruitCartItems, total: fruitEstimatedTotal, fruit: true },
+              ].filter((group) => group.items.length > 0).map((group) => (
+                <section key={group.title} className={group.fruit ? 'cart-group fruit' : 'cart-group'}>
+                  <div className="cart-group-head"><b>{group.title}</b><b>{group.fruit ? `Tạm tính ${formatVND(group.total)}` : formatVND(group.total)}</b></div>
+                  {group.fruit && <p className="meta">Giá theo quả là giá dự kiến. Shop sẽ cân quả thật và gọi/Zalo xác nhận tiền cuối trước khi giao. Cần hỏi nhanh: <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a> · <a href={SHOP_INFO.zaloHref} target="_blank" rel="noreferrer">Nhắn Zalo</a>.</p>}
+                  {group.items.map(({ p, qty, unit, price, key }) => {
+                    const thumb = p.images?.[0] || p.image;
+                    return (
+                    <div className="line-item" key={key}>
+                      {thumb ? <img className="thumb" src={optimizeUrl(thumb, 200)} alt={p.name} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                        : <span className="thumb-ph">{p.name.charAt(0)}</span>}
+                      <div style={{ flex: 1 }}><b>{p.name}</b><br /><span className="meta">{formatVND(price)} /{unit}{unit === 'quả' ? ' dự kiến' : ''}</span><br /><button type="button" className="link-remove" onClick={() => setQty(key, 0)} aria-label={`Xóa ${p.name} khỏi giỏ`}>Xóa</button></div>
+                      <div className="qty"><button onClick={() => setQty(key, qty - 1)}>−</button><b>{qty}</b><button onClick={() => setQty(key, qty + 1)}>＋</button></div>
+                      <b style={{ minWidth: 80, textAlign: 'right' }}>{formatVND(price * qty)}</b>
+                    </div>
+                    );
+                  })}
+                </section>
+              ))}
+              <div className="total-row"><span>{hasFruitItems ? 'Tổng tạm tính' : 'Tạm tính'}</span><b>{formatVND(subtotal)}</b></div>
               <div className="total-row"><span>Phí ship</span><b>Tính theo địa chỉ</b></div>
               <p className="meta">{SHOP_INFO.shippingPolicy} Nhập địa chỉ ở bước đặt hàng để xem phí ship và tổng tiền.</p>
               <button className="btn" style={{ width: '100%', marginTop: 14 }} onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Đặt hàng →</button>
@@ -351,12 +381,24 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             <h2 className="serif" style={{ marginTop: 0 }}>Thông tin giao hàng</h2>
             <p className="meta">Các mục * là bắt buộc — đơn hàng sẽ được ghi nhận ngay sau khi bạn gửi.</p>
             <div className="order-summary" aria-label="Tóm tắt đơn hàng">
-              {cartItems.map(({ p, qty, unit, price, key }) => (
-                <div className="total-row" key={key}><span>{p.name} × {qty} {unit}</span><b>{formatVND(price * qty)}</b></div>
-              ))}
-              <div className="total-row"><span>Tạm tính</span><b>{formatVND(subtotal)}</b></div>
+              {regularCartItems.length > 0 && <>
+                <div className="summary-group-title">Phần giá đã chốt</div>
+                {regularCartItems.map(({ p, qty, unit, price, key }) => (
+                  <div className="total-row" key={key}><span>{p.name} × {qty} {unit}</span><b>{formatVND(price * qty)}</b></div>
+                ))}
+                <div className="total-row"><span>Tiền hàng đã chốt</span><b>{formatVND(regularSubtotal)}</b></div>
+              </>}
+              {fruitCartItems.length > 0 && <>
+                <div className="summary-group-title fruit">Theo quả — cần cân & xác nhận</div>
+                {fruitCartItems.map(({ p, qty, unit, price, key }) => (
+                  <div className="total-row" key={key}><span>{p.name} × {qty} {unit} · giá dự kiến</span><b>{formatVND(price * qty)}</b></div>
+                ))}
+                <div className="total-row"><span>Phần theo quả tạm tính</span><b>{formatVND(fruitEstimatedTotal)}</b></div>
+                <p className="fruit-confirm-note">Shop sẽ cân quả thật và gọi/Zalo xác nhận tiền cuối trước khi giao/thu phần theo quả. Cần liên hệ shop: <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a> · <a href={SHOP_INFO.zaloHref} target="_blank" rel="noreferrer">Nhắn Zalo</a>.</p>
+              </>}
+              <div className="total-row"><span>{hasFruitItems ? 'Tổng tiền hàng tạm tính' : 'Tạm tính'}</span><b>{formatVND(subtotal)}</b></div>
               <div className="total-row"><span>Phí ship{quoteForAddress ? ` (${quoteForAddress.distanceKm.toLocaleString('vi-VN')}km)` : ''}</span><b>{shippingLoading ? 'Đang tính…' : ship === null ? 'Nhập địa chỉ để tính' : ship === 0 ? 'Miễn phí' : formatVND(ship)}</b></div>
-              <div className="total-row big"><span>Tổng cộng</span><span>{ship === null ? `${formatVND(subtotal)} + ship` : formatVND(subtotal + ship)}</span></div>
+              <div className="total-row big"><span>{hasFruitItems ? 'Tổng tạm tính' : 'Tổng cộng'}</span><span>{ship === null ? `${formatVND(subtotal)} + ship` : formatVND(subtotal + ship)}</span></div>
             </div>
             {error && <div className="err">{error}</div>}
             <form onSubmit={submitOrder}>
@@ -374,11 +416,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 </p>
               </div>
               <div className="field"><label>Ngày giao mong muốn *</label><input type="date" lang="vi" min={today} value={form.deliveryDate} onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })} required /></div>
-              <div className="field"><label>Phương thức thanh toán *</label><select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as typeof form.paymentMethod })}><option>COD</option><option>Chuyển khoản</option><option>SePay QR</option></select></div>
+              <div className="field"><label>Phương thức thanh toán *</label><select value={hasFruitItems && form.paymentMethod === 'SePay QR' ? 'COD' : form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as typeof form.paymentMethod })}><option>COD</option><option>Chuyển khoản</option><option disabled={hasFruitItems}>SePay QR{hasFruitItems ? ' — chưa dùng cho đơn theo quả' : ''}</option></select>{hasFruitItems && <p className="meta" style={{ marginTop: 6 }}>Đơn có phần theo quả chưa thanh toán QR ngay, vì shop cần cân và xác nhận tiền cuối trước. Bạn chọn COD hoặc chuyển khoản sau khi shop xác nhận.</p>}</div>
               <div className="field"><label>Ghi chú (không bắt buộc)</label><textarea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="VD: Giao buổi chiều, gọi trước 30 phút…" /></div>
               <p className="meta">Gồm {cartCount} món · Ship {ship === null ? 'tính theo địa chỉ' : ship === 0 ? 'miễn phí' : formatVND(ship)} · {form.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : 'Chuyển khoản trước khi giao — shop xác nhận sau khi nhận tiền'}</p>
               <p className="meta">Đổi trả: {SHOP_INFO.returnPolicy}<br />{SHOP_INFO.paymentSupport}</p>
-              <button className="btn" style={{ width: '100%' }} disabled={submitting || shippingLoading || !quoteForAddress}>{submitting ? 'Đang gửi đơn…' : shippingLoading ? 'Đang tính phí ship…' : !quoteForAddress ? 'Nhập địa chỉ để tính ship' : `Xác nhận đặt hàng — ${formatVND(subtotal + (ship || 0))}`}</button>
+              <button className="btn" style={{ width: '100%' }} disabled={submitting || shippingLoading || !quoteForAddress}>{submitting ? 'Đang gửi đơn…' : shippingLoading ? 'Đang tính phí ship…' : !quoteForAddress ? 'Nhập địa chỉ để tính ship' : `Xác nhận đặt hàng — ${hasFruitItems ? 'tạm tính ' : ''}${formatVND(subtotal + (ship || 0))}`}</button>
               <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCheckoutOpen(false)}>Quay lại giỏ</button>
             </form>
           </div>
@@ -390,7 +432,21 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <div className="modal-card"><div className="ok-box">
             <div className="ok-mark">✓</div>
             <h2 className="serif">{success.payment && !success.paid ? 'Đơn đã tạo — quét QR để thanh toán' : 'Đặt hàng thành công!'}</h2>
-            <p>Mã đơn của bạn: <b>{success.id}</b><br />Tổng tiền: <b>{formatVND(success.total)}</b><br />Shop sẽ gọi xác nhận trước khi giao.</p>
+            <p>Mã đơn của bạn: <b>{success.id}</b><br />{success.fruitItems?.length ? 'Tổng tạm tính' : 'Tổng tiền'}: <b>{formatVND(success.total)}</b><br />Shop sẽ gọi xác nhận trước khi giao.</p>
+            {(success.regularItems?.length || success.fruitItems?.length) ? (
+              <div className="order-summary" style={{ textAlign: 'left' }}>
+                {success.regularItems?.length ? <>
+                  <div className="summary-group-title">Phần giá đã chốt</div>
+                  {success.regularItems.map((i, idx) => <div className="total-row" key={`sr-${idx}`}><span>{i.name} × {i.qty} {i.unit}</span><b>{formatVND(i.total)}</b></div>)}
+                </> : null}
+                {success.fruitItems?.length ? <>
+                  <div className="summary-group-title fruit">Theo quả — cần cân & xác nhận</div>
+                  {success.fruitItems.map((i, idx) => <div className="total-row" key={`sf-${idx}`}><span>{i.name} × {i.qty} {i.unit} · giá dự kiến</span><b>{formatVND(i.total)}</b></div>)}
+                  <p className="fruit-confirm-note">Shop sẽ cân quả thật và gọi/Zalo xác nhận tiền cuối trước khi giao/thu phần theo quả. Cần liên hệ ngay: <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a> · <a href={SHOP_INFO.zaloHref} target="_blank" rel="noreferrer">Nhắn Zalo</a>.</p>
+                </> : null}
+                {typeof success.shippingFee === 'number' ? <div className="total-row"><span>Phí ship</span><b>{success.shippingFee === 0 ? 'Miễn phí' : formatVND(success.shippingFee)}</b></div> : null}
+              </div>
+            ) : null}
             {success.payment ? (
               success.paid ? (
                 <p style={{ color: '#2e7d32', fontWeight: 800 }}>Đã nhận thanh toán. Cảm ơn bạn!</p>

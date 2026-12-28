@@ -44,6 +44,12 @@ export async function POST(req: Request) {
   if (!['COD', 'Chuyển khoản', 'SePay QR'].includes(method)) {
     return NextResponse.json({ ok: false, error: 'Phương thức thanh toán không hợp lệ.' }, { status: 400 });
   }
+  if (method === 'SePay QR' && items.some((x) => (x.unit || '').trim() === 'quả')) {
+    return NextResponse.json(
+      { ok: false, error: 'Đơn có phần mua theo quả cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
+      { status: 400 },
+    );
+  }
   if (method === 'SePay QR') {
     const cfg = sepayConfig();
     if (!cfg.qrConfigured || !cfg.webhookConfigured) {
@@ -78,6 +84,17 @@ export async function POST(req: Request) {
     }
     orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit, price, total: price * it.qty });
   }
+  const regularItems = orderItems.filter((x) => x.unit !== 'quả');
+  const fruitItems = orderItems.filter((x) => x.unit === 'quả');
+  const regularSubtotal = regularItems.reduce((s, x) => s + x.total, 0);
+  const fruitEstimatedTotal = fruitItems.reduce((s, x) => s + x.total, 0);
+  const requiresWeightConfirmation = fruitItems.length > 0;
+  if (requiresWeightConfirmation && method === 'SePay QR') {
+    return NextResponse.json(
+      { ok: false, error: 'Đơn có phần mua theo quả cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
+      { status: 400 },
+    );
+  }
   const subtotal = orderItems.reduce((s, x) => s + x.total, 0);
   // Phí ship tính phía server theo địa chỉ khách nhập: miễn phí 5km đầu,
   // ngoài 5km tính 5.000đ/km vượt. Không tin phí ship client gửi lên.
@@ -102,6 +119,9 @@ export async function POST(req: Request) {
     items: orderItems,
     totalQty: orderItems.reduce((s, x) => s + x.qty, 0),
     subtotal,
+    regularSubtotal,
+    fruitEstimatedTotal,
+    requiresWeightConfirmation,
     shippingFee,
     shippingDistanceKm: shipping.distanceKm,
     shippingMatchedAddress: shipping.matchedAddress,
@@ -116,8 +136,16 @@ export async function POST(req: Request) {
       : undefined,
     paymentExpiresAt: method === 'SePay QR' ? paymentExpiryIso(createdAt) : undefined,
     status: 'Mới',
-    note: [(note || '').trim(), `[Ship ${shipping.distanceKm.toLocaleString('vi-VN')}km · ${shippingFee.toLocaleString('vi-VN')}đ]`]
-      .filter(Boolean).join(' '),
+    note: [
+      (note || '').trim(),
+      requiresWeightConfirmation
+        ? `[Theo quả cần cân/xác nhận: ${fruitItems.map((x) => `${x.name} × ${x.qty} quả · tạm tính ${x.total.toLocaleString('vi-VN')}đ`).join('; ')} · Tổng theo quả tạm tính ${fruitEstimatedTotal.toLocaleString('vi-VN')}đ · Gọi/Zalo khách xác nhận trước khi giao/thu phần này]`
+        : '',
+      regularItems.length && requiresWeightConfirmation
+        ? `[Phần giá đã chốt: ${regularItems.map((x) => `${x.name} × ${x.qty} ${x.unit} · ${x.total.toLocaleString('vi-VN')}đ`).join('; ')} · Tiền hàng đã chốt ${regularSubtotal.toLocaleString('vi-VN')}đ]`
+        : '',
+      `[Ship ${shipping.distanceKm.toLocaleString('vi-VN')}km · ${shippingFee.toLocaleString('vi-VN')}đ]`,
+    ].filter(Boolean).join(' '),
     source: 'Web',
   };
 
