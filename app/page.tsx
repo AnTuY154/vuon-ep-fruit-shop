@@ -1,16 +1,15 @@
 import Shop from '@/components/ShopClient';
-import { getProducts } from '@/lib/db';
-import { getSheetProducts } from '@/lib/sheets';
+import { getProducts } from '@/lib/store';
 
 // Server Component: lấy mặt hàng phía server để HTML trả về đã có tên
 // sản phẩm (SEO / bot / curl thấy được), rồi đưa cho ShopClient tương tác.
-// Ưu tiên mặt hàng thật từ Google Sheet (giống /api/products), fallback local.
+// Mặt hàng lấy trực tiếp từ Supabase DB.
 export const dynamic = 'force-dynamic';
 
 const SITE_URL = 'https://vuon-ep-fruit-shop-git-main-tuan4.vercel.app';
 
 export default async function Page() {
-  const products = (await getSheetProducts()) ?? getProducts();
+  const products = await getProducts().catch(() => []);
   const items = products.filter((p) => p.price > 0);
   // Dữ liệu có cấu trúc: cửa hàng + danh sách mặt hàng thật (giá/tồn kho thật).
   const jsonLd = {

@@ -16,7 +16,7 @@ import { createSupabaseBrowserClient, supabaseConfigured } from '@/lib/supabase/
  * - Thẻ (soi pixel theo ảnh Anh gửi 03/12): ảnh cao, tên nghiêng serif #7a5a28, giá đậm
  *   #6b4a1f (theo đơn vị đang chọn), KHÔNG có dòng xuất xứ/tồn kho trên thẻ — thông tin
  *   đó còn trong modal khi bấm vào thẻ. Pill kg/quả luôn hiện (pill "quả" mờ khi món chưa
- *   có giá/quả trong Sheet — sáng lên ngay khi Anh điền cột Q), không có nhãn trên thẻ
+ *   có giá/quả trong database — sáng lên ngay khi Anh điền cột Q), không có nhãn trên thẻ
  *   (nhãn chuyển vào modal), nút vàng #c9a24a bo 12px, vừa 1 dòng.
  * - Card nhập thẳng đơn vị + số lượng ngay ngoài list rồi thêm vào giỏ; ảnh sản phẩm
  *   bay về giỏ, badge +số lượng và giỏ nảy nhẹ. Bấm ảnh vẫn mở modal xem chi tiết.
@@ -78,7 +78,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<{
-    id: string; total: number; sheetMsg: string;
+    id: string; total: number; databaseMsg: string;
     regularItems?: { name: string; qty: number; unit: string; total: number }[];
     fruitItems?: { name: string; qty: number; unit: string; total: number }[];
     regularSubtotal?: number; fruitEstimatedTotal?: number; shippingFee?: number; customerName?: string; phone?: string; address?: string; deliveryDate?: string; paymentMethod?: string;
@@ -400,7 +400,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Đặt hàng thất bại.');
       setSuccess({
-        id: d.order.id, total: d.order.total, sheetMsg: d.sheet?.message || '', payment: d.payment || null, paid: false, expired: false,
+        id: d.order.id, total: d.order.total, databaseMsg: d.database?.message || '', payment: d.payment || null, paid: false, expired: false,
         regularItems: (d.order.items || []).filter((x: any) => !(x.unit === 'quả' && !x.price)),
         fruitItems: (d.order.items || []).filter((x: any) => x.unit === 'quả' && !x.price),
         regularSubtotal: d.order.regularSubtotal, fruitEstimatedTotal: d.order.fruitEstimatedTotal,
@@ -597,7 +597,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             {profileMsg ? <p className="meta" role="status" aria-live="polite" style={{ color: '#2e7d32', fontWeight: 700 }}>{profileMsg}</p> : null}
             <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>{authUser ? 'Lưu và đồng bộ hồ sơ' : 'Lưu thông tin trên máy này'}</button>
             <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={deleteProfile}>Xóa thông tin khỏi máy này</button>
-            <p className="meta" style={{ marginTop: 14 }}>Mật khẩu do Supabase Auth quản lý, web không lưu mật khẩu trong localStorage hay Google Sheet.</p>
+            <p className="meta" style={{ marginTop: 14 }}>Mật khẩu do Supabase Auth quản lý, web không lưu mật khẩu trong localStorage .</p>
           </div>
         </div>
       )}
@@ -763,7 +763,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 </div>
               )
             ) : null}
-            <p className="meta">{success.sheetMsg}</p>
+            <p className="meta">{success.databaseMsg}</p>
             <p className="meta">{SHOP_INFO.paymentSupport}<br />Đổi trả: {SHOP_INFO.returnPolicy}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
               <a className="btn btn-ghost btn-sm" href={SHOP_INFO.phoneHref}>Gọi {SHOP_INFO.phoneDisplay}</a>

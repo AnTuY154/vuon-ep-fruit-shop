@@ -21,7 +21,6 @@ export default function Admin() {
   const [settings, setSettings] = useState<any>(null);
   const [statusFilter, setStatusFilter] = useState('Tất cả');
   const [msg, setMsg] = useState('');
-  const [productSource, setProductSource] = useState('local');
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [uploading, setUploading] = useState<number | null>(null);
@@ -57,7 +56,7 @@ export default function Admin() {
         urls.push(await uploadImage(selected[i]));
       }
       setEditing((e) => e ? { ...e, images: urls, image: urls[0] || '' } : e);
-      setMsg(`Đã tải ${urls.length} ảnh lên Cloudinary. Bấm “Thêm vào Sheet” để lưu sản phẩm.`);
+      setMsg(`Đã tải ${urls.length} ảnh lên Cloudinary. Bấm “Thêm vào database” để lưu sản phẩm.`);
     } catch (e) {
       setMsg('Upload ảnh thất bại: ' + (e as Error).message);
     } finally {
@@ -120,7 +119,7 @@ export default function Admin() {
       fetch('/api/categories').then((r) => r.json()),
     ]);
     if (o && o.ok === false) { setAuthed(false); setMsg('Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.'); return; }
-    setOrders(o.orders || []); setProducts(p.products || []); setProductSource(p.source || 'local'); setSettings(s); setCategories(c.categories || []);
+    setOrders(o.orders || []); setProducts(p.products || []); setSettings(s); setCategories(c.categories || []);
   }
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -190,7 +189,7 @@ export default function Admin() {
         setProducts((list) => [d.product, ...list.filter((p) => p.id !== d.product.id)]);
       }
       setEditing(null);
-      setMsg(d.sheet?.message || (isNew ? 'Đã thêm mặt hàng mới.' : 'Đã cập nhật mặt hàng.'));
+      setMsg(d.message || (isNew ? 'Đã thêm mặt hàng mới.' : 'Đã cập nhật mặt hàng.'));
       window.setTimeout(loadAll, 1500);
     } catch (err) {
       setMsg('Lưu sản phẩm thất bại: ' + (err as Error).message);
@@ -217,7 +216,7 @@ export default function Admin() {
       const savedSellByFruit = pricePerFruit ? true : sellByFruit;
       setProducts((list) => list.map((x) => x.id === product.id ? { ...x, sellByFruit: savedSellByFruit, pricePerFruit: pricePerFruit || undefined } : x));
       setSellByFruitDrafts((drafts) => ({ ...drafts, [product.id]: savedSellByFruit }));
-      setMsg(d.message || d.sheet?.message || 'Đã lưu setting bán theo quả.');
+      setMsg(d.message || 'Đã lưu setting bán theo quả.');
       window.setTimeout(loadAll, 1200);
     } catch (err) {
       setMsg('Không lưu được setting bán theo quả: ' + (err as Error).message);
@@ -264,7 +263,7 @@ export default function Admin() {
           <button className={tab === 'dashboard' ? 'chip active' : 'chip'} onClick={() => setTab('dashboard')}>Tổng quan</button>
           <button className={tab === 'orders' ? 'chip active' : 'chip'} onClick={() => setTab('orders')}>Đơn hàng</button>
           <button className={tab === 'products' ? 'chip active' : 'chip'} onClick={() => setTab('products')}>Mặt hàng</button>
-          <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>Cài đặt Sheet</button>
+          <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>Cài đặt</button>
         </div>
         {newOrderAlert && <div className="ok-box" role="alert" style={{ marginBottom: 14, borderColor: '#c9a24a', fontWeight: 800 }}>🔔 {newOrderAlert} <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 10 }} onClick={() => { setNewOrderAlert(''); setTab('orders'); }}>Xem đơn</button></div>}
         {msg && <div className="ok-box" style={{ marginBottom: 14 }}>{msg}</div>}
@@ -307,11 +306,11 @@ export default function Admin() {
         </>}
 
         {tab === 'products' && <>
-          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? 'Danh sách đang lấy từ Google Sheet — tab SanPham. Thêm sản phẩm mới tại đây sẽ tự tải ảnh lên Cloudinary và ghi vào Sheet. Hai cột “Bán theo quả?” và “Giá theo quả” lưu thẳng vào cột R/Q của Sheet.' : 'Danh sách đang lấy từ file local.'}</div>
+          <div className="ok-box" style={{ marginBottom: 14 }}>{'Danh sách lấy trực tiếp từ Supabase DB. Thêm/sửa sản phẩm, tồn kho và setting bán theo quả đều lưu vào database.'}</div>
           <button className="btn" style={{ marginBottom: 14 }} onClick={startAddProduct}>+ Thêm sản phẩm</button>
           {editing && <form onSubmit={saveProduct} style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 18, marginBottom: 16 }}>
             <h3 className="serif" style={{ marginTop: 0 }}>{editing.id ? 'Sửa mặt hàng' : 'Thêm sản phẩm mới'}</h3>
-            {!editing.id && <p className="meta">Điền thông tin, chọn tối đa 3 ảnh để tự tải lên Cloudinary, rồi bấm “Thêm vào Sheet”. Ảnh đầu tiên là ảnh bìa.</p>}
+            {!editing.id && <p className="meta">Điền thông tin, chọn tối đa 3 ảnh để tự tải lên Cloudinary, rồi bấm “Thêm vào database”. Ảnh đầu tiên là ảnh bìa.</p>}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="field"><label>Tên *</label><input value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required /></div>
               <div className="field"><label>Giá (VND) *</label><input type="number" value={editing.price || ''} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} required /></div>
@@ -350,7 +349,7 @@ export default function Admin() {
               </div>
             </div>
             <div className="field"><label>Mô tả</label><textarea rows={2} value={editing.desc || ''} onChange={(e) => setEditing({ ...editing, desc: e.target.value })} /></div>
-            <button className="btn" disabled={savingProduct || uploading !== null}>{savingProduct ? 'Đang thêm vào Sheet…' : uploading !== null ? 'Đang tải ảnh…' : editing.id ? 'Lưu mặt hàng' : 'Thêm vào Sheet'}</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
+            <button className="btn" disabled={savingProduct || uploading !== null}>{savingProduct ? 'Đang lưu vào database…' : uploading !== null ? 'Đang tải ảnh…' : editing.id ? 'Lưu mặt hàng' : 'Thêm vào database'}</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
           </form>}
           <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Bán theo quả?</th><th>Giá theo quả</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
             {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}{p.pricePerFruit ? <><br /><span className="meta">{formatVND(p.pricePerFruit)} /quả</span></> : null}</td><td style={{ minWidth: 150 }}>
@@ -365,13 +364,13 @@ export default function Admin() {
                 </div>
                 <div className="meta" style={{ marginTop: 6 }}>Có giá/quả: giá cố định, <b>không tách đơn</b>. Bán theo quả mà để trống giá: tách phần theo quả để shop cân & xác nhận.</div>
               </td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>
-              <td>{productSource.startsWith('sheet') ? <span className="pill">Sửa trong Sheet</span> : <><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Sửa</button> <button className="btn btn-ghost btn-sm" onClick={() => deleteProduct(p.id, p.name)}>Xóa</button></>}</td></tr>)}
+              <td><><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Sửa</button> <button className="btn btn-ghost btn-sm" onClick={() => deleteProduct(p.id, p.name)}>Xóa</button></></td></tr>)}
           </tbody></table></div>
         </>}
 
         {tab === 'settings' && <div style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 20 }}>
-          <h3 className="serif">Google Sheet</h3>
-          <p><b>Đơn hàng:</b> {settings?.sheet?.label}</p>
+          <h3 className="serif">Database</h3>
+          <p><b>Dữ liệu:</b> {settings?.database?.label}</p>
           <p><b>Mặt hàng:</b> {settings?.products?.label}</p>
           <p><b>Ảnh sản phẩm:</b> {settings?.cloudinary?.label || '…'}</p>
           <p><b>SePay:</b> {settings?.sepay?.label || '…'}{settings?.sepay?.webhookPath ? <><br /><span className="meta">Webhook: {settings.sepay.webhookPath} · Hạn QR: {settings.sepay.ttlMinutes} phút</span></> : null}</p>

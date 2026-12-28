@@ -1,17 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getProducts, saveProducts } from '@/lib/db';
-import { appendProductToSheet, getSheetProducts, productSource, slugify } from '@/lib/sheets';
+import { createProduct, getProducts, slugify } from '@/lib/store';
 import type { Product } from '@/lib/types';
 import { requireAdmin } from '@/lib/admin-auth';
 
 export async function GET() {
-  // Ưu tiên lấy mặt hàng từ Google Sheet tab SanPham (Admin yêu cầu).
-  // Chưa cấu hình Sheet hoặc Sheet lỗi → fallback về data/products.json local.
-  const sheetProducts = await getSheetProducts();
-  if (sheetProducts) {
-    return NextResponse.json({ ok: true, products: sheetProducts, source: 'sheet:SanPham' });
-  }
-  return NextResponse.json({ ok: true, products: getProducts(), source: 'local', productSource: productSource() });
+  try { return NextResponse.json({ ok: true, products: await getProducts(), source: 'supabase' }); }
+  catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 503 }); }
 }
 
 export async function POST(req: Request) {
@@ -36,11 +30,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'Đánh giá phải từ 0 đến 5.' }, { status: 400 });
   }
 
-  const [sheetProducts, localProducts] = await Promise.all([
-    getSheetProducts().catch(() => null),
-    Promise.resolve(getProducts()),
-  ]);
-  const existingIds = new Set([...(sheetProducts || []), ...localProducts].map((p) => p.id));
+  const existingIds = new Set((await getProducts()).map((p) => p.id));
   const baseId = slugify(String(body.id || name)) || `sp-${Date.now().toString(36)}`;
   let id = baseId;
   for (let i = 2; existingIds.has(id); i++) id = `${baseId}-${i}`;
@@ -65,23 +55,10 @@ export async function POST(req: Request) {
     rating,
   };
 
-  // Có Apps Script webhook thì Sheet là nguồn thật: ghi Sheet trước, lỗi thì
-  // báo lỗi rõ ràng thay vì chỉ lưu local rồi tưởng đã lên shop.
-  if (process.env.GOOGLE_SHEET_WEBHOOK_URL) {
-    const sheet = await appendProductToSheet(product);
-    if (!sheet.ok) {
-      return NextResponse.json({ ok: false, error: sheet.message, product }, { status: 502 });
-    }
-    try {
-      saveProducts([product, ...localProducts.filter((p) => p.id !== product.id)]);
-    } catch { /* Sheet đã ghi thành công; local chỉ là cache tạm. */ }
-    return NextResponse.json({ ok: true, product, sheet }, { status: 201 });
+  try {
+    const saved = await createProduct(product);
+    return NextResponse.json({ ok: true, product: saved, message: 'Đã thêm sản phẩm vào database.' }, { status: 201 });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: (e as Error).message, product }, { status: 502 });
   }
-
-  saveProducts([product, ...localProducts]);
-  return NextResponse.json({
-    ok: true,
-    product,
-    sheet: { ok: false, message: 'Chưa cấu hình Apps Script webhook — sản phẩm mới chỉ lưu local.' },
-  }, { status: 201 });
 }

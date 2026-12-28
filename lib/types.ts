@@ -70,16 +70,6 @@ export type Order = {
   source: 'Web' | 'Admin';
 };
 
-/** Thứ tự cột trong Google Sheet — xem CHECKLIST.html bước 2. Một dòng = 1 đơn. */
-export const SHEET_COLUMNS = [
-  'Mã đơn', 'Ngày nhận đơn', 'Giờ nhận', 'Tên khách', 'SĐT', 'Địa chỉ giao',
-  'Ngày giao mong muốn', 'Mặt hàng (tên + SL)', 'Tổng số lượng', 'Đơn giá',
-  'Thành tiền từng món', 'Tổng tiền', 'Phương thức TT', 'Trạng thái TT',
-  'Trạng thái đơn', 'Ghi chú', 'Nguồn',
-  // Cột R–V phục vụ SePay: mã nội dung chuyển khoản + dấu vết giao dịch để chống trùng.
-  'Mã thanh toán', 'Hạn thanh toán', 'Mã giao dịch SePay', 'Số tiền đã nhận', 'Thời gian thanh toán',
-];
-
 export function formatVND(n: number) {
   return n.toLocaleString('vi-VN') + 'đ';
 }

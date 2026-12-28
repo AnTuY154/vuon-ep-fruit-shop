@@ -53,15 +53,15 @@ function productSales(orders: Order[], products: Product[]) {
   };
 
   for (const order of orders) {
-    let matchedSheetItem = false;
+    let matchedItem = false;
     for (const item of order.items) {
       const product = products.find((p) => p.id === item.productId || p.name === item.name);
       if (product) {
         add(product.name, product.category, item.qty, item.total);
-        matchedSheetItem = true;
+        matchedItem = true;
         continue;
       }
-      // Đơn đọc từ Sheet gộp mặt hàng thành một chuỗi, ví dụ:
+      // Đơn cũ có thể gộp mặt hàng thành một chuỗi, ví dụ:
       // "Dưa hấu ruột đỏ × 1 kg" hoặc nhiều món nối bằng dấu phẩy/chấm phẩy.
       for (const p of products) {
         const escaped = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -71,9 +71,9 @@ function productSales(orders: Order[], products: Product[]) {
         const unit = match[2].trim().toLowerCase();
         const unitPrice = unit.includes('quả') && p.pricePerFruit ? p.pricePerFruit : p.price;
         add(p.name, p.category, qty, qty * unitPrice);
-        matchedSheetItem = true;
+        matchedItem = true;
       }
-      if (!matchedSheetItem && item.name) add(item.name, 'Chưa phân loại', item.qty, item.total);
+      if (!matchedItem && item.name) add(item.name, 'Chưa phân loại', item.qty, item.total);
     }
   }
   return [...map.values()].sort((a, b) => b.revenue - a.revenue);

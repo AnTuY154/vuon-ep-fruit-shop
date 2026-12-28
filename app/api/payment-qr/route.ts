@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getOrders } from '@/lib/db';
-import { getSheetOrders } from '@/lib/sheets';
+import { getOrderByPayment } from '@/lib/store';
 import { buildSePayQrUrl } from '@/lib/sepay';
 
 export const dynamic = 'force-dynamic';
@@ -19,8 +18,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã đơn hoặc mã thanh toán.' }, { status: 400 });
   }
 
-  const local = getOrders().find((o) => o.id === orderId && o.paymentCode === code);
-  const order = local || (await getSheetOrders().catch(() => [])).find((o) => o.id === orderId && o.paymentCode === code);
+  const order = await getOrderByPayment(orderId, code).catch(() => null);
   if (!order) {
     return NextResponse.json({ ok: false, error: 'Không tìm thấy đơn thanh toán.' }, { status: 404 });
   }
