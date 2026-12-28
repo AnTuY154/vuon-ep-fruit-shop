@@ -3,9 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Product } from '@/lib/types';
 import { formatVND } from '@/lib/types';
 import { optimizeUrl } from '@/lib/cloudinary';
-
-const FREE_SHIP = 300000;
-const SHIP = 20000;
+import { SHOP_INFO } from '@/lib/shop-info';
 
 /**
  * Shop Góc Quả — phong cách 21 "Tiệm gia đình" (Anh gửi ảnh 03/12, thay thế phong cách B).
@@ -75,6 +73,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [nowMs, setNowMs] = useState(Date.now());
   const [savingQr, setSavingQr] = useState(false);
   const [qrSaveMsg, setQrSaveMsg] = useState('');
+  const [shippingQuote, setShippingQuote] = useState<{
+    address: string; matchedAddress: string; distanceKm: number; shippingFee: number;
+  } | null>(null);
+  const [shippingLoading, setShippingLoading] = useState(false);
+  const [shippingError, setShippingError] = useState('');
 
   useEffect(() => {
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
@@ -82,6 +85,37 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     try { setCart(JSON.parse(localStorage.getItem('ve-cart') || '{}')); } catch {}
   }, []);
   useEffect(() => { localStorage.setItem('ve-cart', JSON.stringify(cart)); }, [cart]);
+  // Nhập địa chỉ là tính ship ngay: miễn phí 5km đầu, ngoài 5km 5.000đ/km vượt.
+  useEffect(() => {
+    const address = form.address.trim();
+    if (!checkoutOpen || address.length < 8) {
+      setShippingQuote(null); setShippingLoading(false); setShippingError('');
+      return;
+    }
+    setShippingLoading(true); setShippingError('');
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/shipping-quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ address }),
+          signal: controller.signal,
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || !d.quote) throw new Error(d.error || 'Chưa tính được phí ship.');
+        setShippingQuote(d.quote);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setShippingQuote(null);
+          setShippingError((err as Error).message);
+        }
+      } finally {
+        if (!controller.signal.aborted) setShippingLoading(false);
+      }
+    }, 800);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [checkoutOpen, form.address]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -124,7 +158,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     return { p, qty, unit: u, price: unitPrice(p, u), key };
   }).filter((x): x is NonNullable<typeof x> => !!x);
   const subtotal = cartItems.reduce((s, x) => s + x.price * x.qty, 0);
-  const ship = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP;
+  const quoteForAddress = shippingQuote && shippingQuote.address === form.address.trim() ? shippingQuote : null;
+  const ship = quoteForAddress?.shippingFee ?? null;
   const cartCount = cartItems.reduce((s, x) => s + x.qty, 0);
 
   function add(id: string, unit: string, qty = 1) {
@@ -240,7 +275,15 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
 
       <footer className="footer"><div className="container">
         <b className="serif" style={{ fontSize: 22 }}>Góc Quả</b>
-        <p>Nhà vườn gia đình — 30 năm chọn quả kỹ bằng kinh nghiệm, trái cây tươi mỗi ngày, giao theo ngày bạn chọn.<br />Đặt hàng online — đơn được lưu vào sổ bán hàng. Chủ shop quản lý mặt hàng tại <a href="/admin">/admin</a>.</p>
+        <p>Nhà vườn gia đình — 30 năm chọn quả kỹ bằng kinh nghiệm, trái cây tươi mỗi ngày, giao theo ngày bạn chọn.</p>
+        <div className="shop-info">
+          <p><b>Địa chỉ:</b> {SHOP_INFO.address}</p>
+          <p><b>Điện thoại/Zalo:</b> <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a> · <a href={SHOP_INFO.zaloHref} target="_blank" rel="noreferrer">Nhắn Zalo</a></p>
+          <p><b>Giờ mở cửa:</b> {SHOP_INFO.openingHours}</p>
+          <p><b>Giao hàng:</b> {SHOP_INFO.shippingPolicy}</p>
+          <p><b>Đổi trả:</b> {SHOP_INFO.returnPolicy}</p>
+          <p><b>Hỗ trợ thanh toán:</b> {SHOP_INFO.paymentSupport}</p>
+        </div>
       </div></footer>
 
       <nav className="bottomnav" aria-label="Điều hướng chính">
@@ -293,9 +336,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 );
               })}
               <div className="total-row"><span>Tạm tính</span><b>{formatVND(subtotal)}</b></div>
-              <div className="total-row"><span>Phí ship {subtotal >= FREE_SHIP ? '(miễn phí)' : ''}</span><b>{ship === 0 ? 'Miễn phí' : formatVND(ship)}</b></div>
-              <div className="total-row big"><span>Tổng cộng</span><span>{formatVND(subtotal + ship)}</span></div>
-              <p className="meta">Miễn phí ship cho đơn từ {formatVND(FREE_SHIP)}.</p>
+              <div className="total-row"><span>Phí ship</span><b>Tính theo địa chỉ</b></div>
+              <p className="meta">{SHOP_INFO.shippingPolicy} Nhập địa chỉ ở bước đặt hàng để xem phí ship và tổng tiền.</p>
               <button className="btn" style={{ width: '100%', marginTop: 14 }} onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Đặt hàng →</button>
             </>}
             <button className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCartOpen(false)}>Tiếp tục mua</button>
@@ -313,19 +355,30 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 <div className="total-row" key={key}><span>{p.name} × {qty} {unit}</span><b>{formatVND(price * qty)}</b></div>
               ))}
               <div className="total-row"><span>Tạm tính</span><b>{formatVND(subtotal)}</b></div>
-              <div className="total-row"><span>Phí ship {subtotal >= FREE_SHIP ? '(miễn phí)' : ''}</span><b>{ship === 0 ? 'Miễn phí' : formatVND(ship)}</b></div>
-              <div className="total-row big"><span>Tổng cộng</span><span>{formatVND(subtotal + ship)}</span></div>
+              <div className="total-row"><span>Phí ship{quoteForAddress ? ` (${quoteForAddress.distanceKm.toLocaleString('vi-VN')}km)` : ''}</span><b>{shippingLoading ? 'Đang tính…' : ship === null ? 'Nhập địa chỉ để tính' : ship === 0 ? 'Miễn phí' : formatVND(ship)}</b></div>
+              <div className="total-row big"><span>Tổng cộng</span><span>{ship === null ? `${formatVND(subtotal)} + ship` : formatVND(subtotal + ship)}</span></div>
             </div>
             {error && <div className="err">{error}</div>}
             <form onSubmit={submitOrder}>
               <div className="field"><label>Tên người mua *</label><input value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" required /></div>
               <div className="field"><label>Số điện thoại *</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" autoComplete="tel" required /></div>
-              <div className="field"><label>Địa chỉ giao hàng *</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Số nhà, đường, phường, quận…" autoComplete="street-address" required /></div>
+              <div className="field"><label>Địa chỉ giao hàng *</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Số nhà, đường, phường, quận, Hà Nội…" autoComplete="street-address" required />
+                <p className="meta" role="status" aria-live="polite" style={{ marginTop: 6 }}>
+                  {shippingLoading
+                    ? 'Đang tính khoảng cách và phí ship…'
+                    : shippingError
+                      ? shippingError
+                      : quoteForAddress
+                        ? `Khoảng cách ước tính ${quoteForAddress.distanceKm.toLocaleString('vi-VN')}km từ ${SHOP_INFO.address} — ${quoteForAddress.shippingFee === 0 ? 'miễn phí ship.' : `phí ship ${formatVND(quoteForAddress.shippingFee)}.`}`
+                        : SHOP_INFO.shippingPolicy}
+                </p>
+              </div>
               <div className="field"><label>Ngày giao mong muốn *</label><input type="date" lang="vi" min={today} value={form.deliveryDate} onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })} required /></div>
               <div className="field"><label>Phương thức thanh toán *</label><select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as typeof form.paymentMethod })}><option>COD</option><option>Chuyển khoản</option><option>SePay QR</option></select></div>
               <div className="field"><label>Ghi chú (không bắt buộc)</label><textarea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="VD: Giao buổi chiều, gọi trước 30 phút…" /></div>
-              <p className="meta">Gồm {cartCount} món · Ship {ship === 0 ? 'miễn phí' : formatVND(ship)} · {form.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : 'Chuyển khoản trước khi giao — shop xác nhận sau khi nhận tiền'}</p>
-              <button className="btn" style={{ width: '100%' }} disabled={submitting}>{submitting ? 'Đang gửi đơn…' : `Xác nhận đặt hàng — ${formatVND(subtotal + ship)}`}</button>
+              <p className="meta">Gồm {cartCount} món · Ship {ship === null ? 'tính theo địa chỉ' : ship === 0 ? 'miễn phí' : formatVND(ship)} · {form.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : 'Chuyển khoản trước khi giao — shop xác nhận sau khi nhận tiền'}</p>
+              <p className="meta">Đổi trả: {SHOP_INFO.returnPolicy}<br />{SHOP_INFO.paymentSupport}</p>
+              <button className="btn" style={{ width: '100%' }} disabled={submitting || shippingLoading || !quoteForAddress}>{submitting ? 'Đang gửi đơn…' : shippingLoading ? 'Đang tính phí ship…' : !quoteForAddress ? 'Nhập địa chỉ để tính ship' : `Xác nhận đặt hàng — ${formatVND(subtotal + (ship || 0))}`}</button>
               <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCheckoutOpen(false)}>Quay lại giỏ</button>
             </form>
           </div>
@@ -379,6 +432,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               )
             ) : null}
             <p className="meta">{success.sheetMsg}</p>
+            <p className="meta">{SHOP_INFO.paymentSupport}<br />Đổi trả: {SHOP_INFO.returnPolicy}</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
+              <a className="btn btn-ghost btn-sm" href={SHOP_INFO.phoneHref}>Gọi {SHOP_INFO.phoneDisplay}</a>
+              <a className="btn btn-ghost btn-sm" href={SHOP_INFO.zaloHref} target="_blank" rel="noreferrer">Nhắn Zalo</a>
+            </div>
             <button className="btn" onClick={() => setSuccess(null)}>Tiếp tục mua sắm</button>
           </div></div>
         </div>

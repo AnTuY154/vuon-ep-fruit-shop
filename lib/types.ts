@@ -41,6 +41,10 @@ export type Order = {
   totalQty: number;
   subtotal: number;
   shippingFee: number;
+  /** Khoảng cách giao hàng ước tính từ shop (km), tính phía server theo địa chỉ. */
+  shippingDistanceKm?: number;
+  /** Địa chỉ bản đồ khớp được khi tính ship, để shop đối chiếu. */
+  shippingMatchedAddress?: string;
   total: number;
   paymentMethod: 'COD' | 'Chuyển khoản' | 'SePay QR';
   paymentStatus: 'Chưa thanh toán' | 'Đã thanh toán';

@@ -1,0 +1,13 @@
+export const SHOP_INFO = {
+  name: 'Góc Quả',
+  address: '61 Vân Hồ 3, Hai Bà Trưng, Hà Nội',
+  phoneDisplay: '0398 431 529',
+  phoneHref: 'tel:+84398431529',
+  zaloHref: 'https://zalo.me/0398431529',
+  openingHours: '6:00–20:00',
+  returnPolicy: '1 đổi 1 nếu hàng hỏng/dập khi nhận hàng (không áp dụng nếu không phải lỗi do vận chuyển).',
+  shippingPolicy: 'Miễn phí giao hàng trong bán kính 5km từ shop. Ngoài 5km, phí giao là 5.000đ cho mỗi km vượt quá.',
+  paymentSupport: 'Nếu thanh toán lỗi hoặc đã chuyển khoản mà web chưa xác nhận, bạn gọi/Zalo 0398 431 529 và gửi mã đơn để shop kiểm tra.',
+  latitude: 21.0090813,
+  longitude: 105.8465086,
+} as const;

@@ -4,6 +4,7 @@ import { appendOrderToSheet, getSheetOrders, getSheetProducts, updateSheetOrderS
 import type { Order, OrderItem, Product } from '@/lib/types';
 import { requireAdmin } from '@/lib/admin-auth';
 import { generatePaymentCode, paymentExpiryIso, paymentInfoForOrder, sepayConfig } from '@/lib/sepay';
+import { quoteShipping } from '@/lib/shipping';
 
 /** Danh mục bán thật: Sheet (tab SanPham) đè local theo id, món chỉ có local vẫn giữ. */
 async function getCatalog(): Promise<Product[]> {
@@ -78,7 +79,15 @@ export async function POST(req: Request) {
     orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit, price, total: price * it.qty });
   }
   const subtotal = orderItems.reduce((s, x) => s + x.total, 0);
-  const shippingFee = subtotal >= 300000 ? 0 : 20000;
+  // Phí ship tính phía server theo địa chỉ khách nhập: miễn phí 5km đầu,
+  // ngoài 5km tính 5.000đ/km vượt. Không tin phí ship client gửi lên.
+  let shipping;
+  try {
+    shipping = await quoteShipping(address);
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: (err as Error).message }, { status: 400 });
+  }
+  const shippingFee = shipping.shippingFee;
   // Đọc đơn Sheet để tránh trùng mã đơn/mã thanh toán giữa các instance Vercel.
   const sheetOrders = await getSheetOrders().catch(() => []);
   const localOrders = getOrders();
@@ -94,6 +103,8 @@ export async function POST(req: Request) {
     totalQty: orderItems.reduce((s, x) => s + x.qty, 0),
     subtotal,
     shippingFee,
+    shippingDistanceKm: shipping.distanceKm,
+    shippingMatchedAddress: shipping.matchedAddress,
     total: subtotal + shippingFee,
     paymentMethod: method,
     // Đơn mới luôn là 'Chưa thanh toán' — kể cả Chuyển khoản / SePay QR.
@@ -105,7 +116,8 @@ export async function POST(req: Request) {
       : undefined,
     paymentExpiresAt: method === 'SePay QR' ? paymentExpiryIso(createdAt) : undefined,
     status: 'Mới',
-    note: (note || '').trim(),
+    note: [(note || '').trim(), `[Ship ${shipping.distanceKm.toLocaleString('vi-VN')}km · ${shippingFee.toLocaleString('vi-VN')}đ]`]
+      .filter(Boolean).join(' '),
     source: 'Web',
   };
 

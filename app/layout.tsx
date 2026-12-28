@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Playfair_Display, Be_Vietnam_Pro, Dancing_Script } from 'next/font/google';
 import './globals.css';
+import { SHOP_INFO } from '@/lib/shop-info';
 
 // Sang trọng: serif Playfair cho tiêu đề. Gần gũi: Be Vietnam Pro — chữ Việt rõ, ấm, dễ đọc.
 const display = Playfair_Display({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-display' });
@@ -10,7 +11,7 @@ const body = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', 
 const SITE_URL = 'https://vuon-ep-fruit-shop-git-main-tuan4.vercel.app';
 const SITE_NAME = 'Góc Quả';
 const SITE_DESC =
-  'Góc Quả — nhà vườn gia đình, trái cây tươi mỗi ngày: xoài cát Hòa Lộc, bưởi da xanh, dâu tây Đà Lạt… Đặt online, giao theo ngày bạn chọn.';
+  'Góc Quả — nhà vườn gia đình tại 61 Vân Hồ 3, Hai Bà Trưng, Hà Nội. Trái cây tươi mỗi ngày, mở cửa 6:00–20:00, đặt online và giao theo ngày bạn chọn.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -51,9 +52,31 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Store',
+    name: SITE_NAME,
+    url: SITE_URL,
+    telephone: '+84398431529',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: '61 Vân Hồ 3',
+      addressLocality: 'Hai Bà Trưng',
+      addressRegion: 'Hà Nội',
+      addressCountry: 'VN',
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: SHOP_INFO.latitude,
+      longitude: SHOP_INFO.longitude,
+    },
+  };
   return (
     <html lang="vi">
-      <body className={`${display.variable} ${body.variable} ${script.variable}`}>{children}</body>
+      <body className={`${display.variable} ${body.variable} ${script.variable}`}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        {children}
+      </body>
     </html>
   );
 }
