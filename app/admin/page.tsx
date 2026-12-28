@@ -19,6 +19,7 @@ export default function Admin() {
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [uploading, setUploading] = useState<number | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
   const editImgs = (editing?.images?.length ? editing.images : editing?.image ? [editing.image] : []).filter(Boolean);
   function setImg(i: number, url: string) {
     const arr = [...editImgs]; while (arr.length < 3) arr.push('');
@@ -33,6 +34,35 @@ export default function Admin() {
     try { const url = await uploadImage(file); setImg(i, url); setMsg('Đã tải ảnh lên Cloudinary.'); }
     catch (e) { setMsg('Upload thất bại: ' + (e as Error).message); }
     finally { setUploading(null); }
+  }
+  async function uploadMany(files: FileList | null) {
+    if (!files?.length) return;
+    const cfg = settings?.cloudinary;
+    if (!cfg?.configured) { setMsg('Chưa cấu hình Cloudinary nên chưa tải ảnh tự động được.'); return; }
+    const selected = Array.from(files).slice(0, 3);
+    setUploading(0);
+    try {
+      const urls: string[] = [];
+      for (let i = 0; i < selected.length; i++) {
+        setUploading(i);
+        urls.push(await uploadImage(selected[i]));
+      }
+      setEditing((e) => e ? { ...e, images: urls, image: urls[0] || '' } : e);
+      setMsg(`Đã tải ${urls.length} ảnh lên Cloudinary. Bấm “Thêm vào Sheet” để lưu sản phẩm.`);
+    } catch (e) {
+      setMsg('Upload ảnh thất bại: ' + (e as Error).message);
+    } finally {
+      setUploading(null);
+    }
+  }
+  function startAddProduct() {
+    setMsg('');
+    setEditing({
+      name: '', price: 0, unit: 'kg', stock: 0,
+      category: categories[0]?.name || 'Trái cây theo mùa',
+      origin: '', season: 'Quanh năm', tag: '', emoji: '🍎',
+      image: '', images: [], desc: '', rating: 5,
+    });
   }
 
   useEffect(() => { fetch('/api/admin/login').then((r) => r.json()).then((d) => { if (d.authed) setAuthed(true); }).catch(() => {}); }, []);
@@ -65,13 +95,28 @@ export default function Admin() {
   }
   async function saveProduct(e: React.FormEvent) {
     e.preventDefault();
+    if (uploading !== null) { setMsg('Ảnh đang tải lên Cloudinary, chờ xong rồi lưu nhé.'); return; }
+    if (!editImgs.length) { setMsg('Vui lòng tải lên ít nhất 1 ảnh sản phẩm.'); return; }
     const isNew = !editing?.id;
-    const res = await fetch(isNew ? '/api/products' : `/api/products/${editing!.id}`, {
-      method: isNew ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editing),
-    });
-    const d = await res.json();
-    if (!res.ok) { setMsg(d.error || 'Lưu thất bại.'); return; }
-    setEditing(null); setMsg(isNew ? 'Đã thêm mặt hàng mới.' : 'Đã cập nhật mặt hàng.'); loadAll();
+    setSavingProduct(true);
+    try {
+      const res = await fetch(isNew ? '/api/products' : `/api/products/${editing!.id}`, {
+        method: isNew ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...editing, image: editImgs[0], images: editImgs }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { setMsg(d.error || 'Lưu thất bại.'); return; }
+      if (d.product) {
+        setProducts((list) => [d.product, ...list.filter((p) => p.id !== d.product.id)]);
+      }
+      setEditing(null);
+      setMsg(d.sheet?.message || (isNew ? 'Đã thêm mặt hàng mới.' : 'Đã cập nhật mặt hàng.'));
+      window.setTimeout(loadAll, 1500);
+    } catch (err) {
+      setMsg('Lưu sản phẩm thất bại: ' + (err as Error).message);
+    } finally {
+      setSavingProduct(false);
+    }
   }
   async function deleteProduct(id: string, name: string) {
     if (!confirm(`Xóa mặt hàng "${name}"?`)) return;
@@ -130,28 +175,36 @@ export default function Admin() {
         </>}
 
         {tab === 'products' && <>
-          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? 'Danh sách đang lấy từ Google Sheet — tab SanPham.' : 'Danh sách đang lấy từ file local.'}</div>
-          {productSource.startsWith('sheet') ? null : <button className="btn" style={{ marginBottom: 14 }} onClick={() => setEditing({ name: '', price: 0, unit: 'kg', stock: 0, category: 'Trái cây theo mùa', origin: '', season: 'Quanh năm', emoji: '🍎', image: '', images: [], desc: '', rating: 5 })}>Thêm mặt hàng mới</button>}
+          <div className="ok-box" style={{ marginBottom: 14 }}>{productSource.startsWith('sheet') ? 'Danh sách đang lấy từ Google Sheet — tab SanPham. Thêm sản phẩm mới tại đây sẽ tự tải ảnh lên Cloudinary và ghi vào Sheet.' : 'Danh sách đang lấy từ file local.'}</div>
+          <button className="btn" style={{ marginBottom: 14 }} onClick={startAddProduct}>+ Thêm sản phẩm</button>
           {editing && <form onSubmit={saveProduct} style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 20, padding: 18, marginBottom: 16 }}>
-            <h3 className="serif" style={{ marginTop: 0 }}>{editing.id ? 'Sửa mặt hàng' : 'Thêm mặt hàng mới'}</h3>
+            <h3 className="serif" style={{ marginTop: 0 }}>{editing.id ? 'Sửa mặt hàng' : 'Thêm sản phẩm mới'}</h3>
+            {!editing.id && <p className="meta">Điền thông tin, chọn tối đa 3 ảnh để tự tải lên Cloudinary, rồi bấm “Thêm vào Sheet”. Ảnh đầu tiên là ảnh bìa.</p>}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="field"><label>Tên *</label><input value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required /></div>
               <div className="field"><label>Giá (VND) *</label><input type="number" value={editing.price || ''} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} required /></div>
-              <div className="field"><label>Giá/quả (VND) — để trống nếu không bán theo quả</label><input type="number" value={editing.pricePerFruit ?? ''} onChange={(e) => setEditing({ ...editing, pricePerFruit: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
-              <div className="field"><label>Đơn vị</label><input value={editing.unit || ''} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} placeholder="kg / hộp 500g / quả" /></div>
-              <div className="field"><label>Tồn kho</label><input type="number" value={editing.stock ?? ''} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} /></div>
-              <div className="field"><label>Danh mục</label><select value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
+              <div className="field"><label>Giá/quả (VND) — để trống nếu không bán theo quả</label><input type="number" min="0" value={editing.pricePerFruit ?? ''} onChange={(e) => setEditing({ ...editing, pricePerFruit: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
+              <div className="field"><label>Giá cũ (VND) — để trống nếu không giảm giá</label><input type="number" min="0" value={editing.oldPrice ?? ''} onChange={(e) => setEditing({ ...editing, oldPrice: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
+              <div className="field"><label>Đơn vị *</label><input value={editing.unit || ''} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} placeholder="kg / hộp 500g / quả" required /></div>
+              <div className="field"><label>Tồn kho *</label><input type="number" min="0" value={editing.stock ?? ''} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} required /></div>
+              <div className="field"><label>Danh mục *</label><select value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })} required>
                 <option value="">— Chọn danh mục —</option>
                 {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
                 {editing.category && !categories.some((c) => c.name === editing.category) ? <option value={editing.category}>{editing.category}</option> : null}
               </select></div>
-              <div className="field"><label>Xuất xứ</label><input value={editing.origin || ''} onChange={(e) => setEditing({ ...editing, origin: e.target.value })} /></div>
-              <div className="field"><label>Mùa</label><input value={editing.season || ''} onChange={(e) => setEditing({ ...editing, season: e.target.value })} /></div>
-              <div className="field"><label>Emoji + Nhãn</label><input value={editing.emoji || ''} onChange={(e) => setEditing({ ...editing, emoji: e.target.value })} /></div>
+              <div className="field"><label>Xuất xứ</label><input value={editing.origin || ''} onChange={(e) => setEditing({ ...editing, origin: e.target.value })} placeholder="VD: Hòa Lộc, Tiền Giang" /></div>
+              <div className="field"><label>Mùa</label><select value={editing.season || 'Quanh năm'} onChange={(e) => setEditing({ ...editing, season: e.target.value })}><option>Quanh năm</option><option>Xuân</option><option>Hạ</option><option>Thu</option><option>Đông</option></select></div>
+              <div className="field"><label>Nhãn</label><input value={editing.tag || ''} onChange={(e) => setEditing({ ...editing, tag: e.target.value })} placeholder="VD: Bán chạy / Mới / Giảm giá" /></div>
+              <div className="field"><label>Emoji</label><input value={editing.emoji || ''} onChange={(e) => setEditing({ ...editing, emoji: e.target.value })} /></div>
+              <div className="field"><label>Đánh giá (0–5)</label><input type="number" min="0" max="5" step="0.1" value={editing.rating ?? 5} onChange={(e) => setEditing({ ...editing, rating: Number(e.target.value) })} /></div>
             </div>
-            <div className="field"><label>Ảnh sản phẩm — tối đa 3 ảnh (ảnh 1 là ảnh bìa)</label>
-              {settings?.cloudinary?.configured ? <p className="meta" style={{ margin: '0 0 8px' }}>Đã nối Cloudinary ({settings.cloudinary.cloudName}) — bấm “Tải ảnh lên” để up trực tiếp, hoặc dán link.</p>
+            <div className="field"><label>Ảnh sản phẩm * — tối đa 3 ảnh (ảnh 1 là ảnh bìa)</label>
+              {settings?.cloudinary?.configured ? <p className="meta" style={{ margin: '0 0 8px' }}>Đã nối Cloudinary ({settings.cloudinary.cloudName}). Chọn nhiều ảnh cùng lúc để tự tải lên, hoặc tải/dán link từng ảnh.</p>
               : <p className="meta" style={{ margin: '0 0 8px' }}>Chưa cấu hình Cloudinary — dán link ảnh vào từng ô, hoặc điền Cloud Name + Upload Preset vào .env.local để bật nút tải lên.</p>}
+              <label className="btn btn-ghost" style={{ display: 'inline-block', marginBottom: 10, cursor: 'pointer' }}>
+                {uploading !== null ? 'Đang tải ảnh lên Cloudinary…' : 'Chọn tối đa 3 ảnh từ máy'}
+                <input type="file" accept="image/*" multiple hidden disabled={uploading !== null} onChange={(e) => { uploadMany(e.target.files); e.target.value = ''; }} />
+              </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
                 {[0, 1, 2].map((i) => (<div key={i} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 8 }}>
                   {editImgs[i] ? <img src={editImgs[i]} alt={`Ảnh ${i + 1}`} style={{ width: '100%', height: 90, objectFit: 'cover', borderRadius: 8 }} /> : <div style={{ height: 90, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#faf3e7', borderRadius: 8, fontSize: 13, color: 'var(--muted)' }}>Chưa có ảnh</div>}
@@ -164,7 +217,7 @@ export default function Admin() {
               </div>
             </div>
             <div className="field"><label>Mô tả</label><textarea rows={2} value={editing.desc || ''} onChange={(e) => setEditing({ ...editing, desc: e.target.value })} /></div>
-            <button className="btn">Lưu mặt hàng</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
+            <button className="btn" disabled={savingProduct || uploading !== null}>{savingProduct ? 'Đang thêm vào Sheet…' : uploading !== null ? 'Đang tải ảnh…' : editing.id ? 'Lưu mặt hàng' : 'Thêm vào Sheet'}</button> <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Hủy</button>
           </form>}
           <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Mặt hàng</th><th>Giá</th><th>Tồn kho</th><th>Danh mục / Mùa</th><th></th></tr></thead><tbody>
             {products.map((p) => <tr key={p.id}><td>{p.emoji} <b>{p.name}</b><br /><span className="meta">{p.origin}</span></td><td><b>{formatVND(p.price)}</b> /{p.unit}{p.pricePerFruit ? <><br /><span className="meta">{formatVND(p.pricePerFruit)} /quả</span></> : null}</td><td>{p.stock}</td><td>{p.category}<br /><span className="meta">{p.season}</span></td>

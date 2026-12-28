@@ -298,6 +298,41 @@ async function fetchViaWebhook(webhook: string): Promise<Product[] | null> {
 
 let cache: { at: number; products: Product[] } | null = null;
 
+export function clearSheetProductsCache() {
+  cache = null;
+}
+
+export type SheetProductResult = {
+  ok: boolean;
+  message: string;
+  row?: number;
+};
+
+/** Thêm sản phẩm vào tab SanPham qua Apps Script action `addProduct`. */
+export async function appendProductToSheet(product: Product): Promise<SheetProductResult> {
+  const url = process.env.GOOGLE_SHEET_WEBHOOK_URL;
+  if (!url) return { ok: false, message: 'Chưa cấu hình Apps Script webhook để ghi Sheet.' };
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'addProduct', product }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || d.ok !== true) {
+      return { ok: false, message: d.error || d.message || `Apps Script trả ${res.status}.` };
+    }
+    clearSheetProductsCache();
+    return {
+      ok: true,
+      message: d.message || 'Đã thêm sản phẩm vào Google Sheet tab SanPham.',
+      row: typeof d.row === 'number' ? d.row : undefined,
+    };
+  } catch (err) {
+    return { ok: false, message: `Không ghi được Sheet: ${(err as Error).message}` };
+  }
+}
+
 /**
  * Lấy mặt hàng từ tab SanPham. Trả null khi chưa cấu hình hoặc Sheet lỗi —
  * lúc đó /api/products tự fallback về data/products.json local.

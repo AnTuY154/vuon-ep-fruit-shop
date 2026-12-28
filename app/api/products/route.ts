@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getProducts, saveProducts } from '@/lib/db';
-import { getSheetProducts, productSource } from '@/lib/sheets';
+import { appendProductToSheet, getSheetProducts, productSource, slugify } from '@/lib/sheets';
 import type { Product } from '@/lib/types';
 import { requireAdmin } from '@/lib/admin-auth';
 
@@ -17,29 +17,70 @@ export async function GET() {
 export async function POST(req: Request) {
   const denied = requireAdmin(req); if (denied) return denied;
   const body = (await req.json()) as Partial<Product>;
-  if (!body.name || !body.price) {
-    return NextResponse.json({ ok: false, error: 'Thiếu tên hoặc giá.' }, { status: 400 });
+  const name = String(body.name || '').trim();
+  const price = Number(body.price);
+  const stock = Number(body.stock ?? 0);
+  const rating = Number(body.rating ?? 5);
+  const images = (Array.isArray(body.images) ? body.images : body.image ? [body.image] : [])
+    .map((x) => String(x || '').trim()).filter(Boolean).slice(0, 3);
+
+  if (!name) return NextResponse.json({ ok: false, error: 'Vui lòng nhập tên sản phẩm.' }, { status: 400 });
+  if (!Number.isFinite(price) || price <= 0) return NextResponse.json({ ok: false, error: 'Giá bán phải lớn hơn 0.' }, { status: 400 });
+  if (!Number.isFinite(stock) || stock < 0) return NextResponse.json({ ok: false, error: 'Tồn kho không hợp lệ.' }, { status: 400 });
+  if (!String(body.category || '').trim()) return NextResponse.json({ ok: false, error: 'Vui lòng chọn danh mục.' }, { status: 400 });
+  if (!images.length) return NextResponse.json({ ok: false, error: 'Vui lòng tải lên ít nhất 1 ảnh sản phẩm.' }, { status: 400 });
+  if (images.some((url) => !/^https?:\/\//i.test(url))) {
+    return NextResponse.json({ ok: false, error: 'Link ảnh sản phẩm không hợp lệ.' }, { status: 400 });
   }
-  const list = getProducts();
+  if (!Number.isFinite(rating) || rating < 0 || rating > 5) {
+    return NextResponse.json({ ok: false, error: 'Đánh giá phải từ 0 đến 5.' }, { status: 400 });
+  }
+
+  const [sheetProducts, localProducts] = await Promise.all([
+    getSheetProducts().catch(() => null),
+    Promise.resolve(getProducts()),
+  ]);
+  const existingIds = new Set([...(sheetProducts || []), ...localProducts].map((p) => p.id));
+  const baseId = slugify(String(body.id || name)) || `sp-${Date.now().toString(36)}`;
+  let id = baseId;
+  for (let i = 2; existingIds.has(id); i++) id = `${baseId}-${i}`;
+
   const product: Product = {
-    id: body.id || body.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36),
-    name: body.name,
-    price: Number(body.price),
-    unit: body.unit || 'kg',
+    id,
+    name,
+    price,
+    unit: String(body.unit || 'kg').trim() || 'kg',
     pricePerFruit: body.pricePerFruit ? Number(body.pricePerFruit) : undefined,
     oldPrice: body.oldPrice ? Number(body.oldPrice) : undefined,
-    stock: Number(body.stock ?? 0),
-    category: body.category || 'Trái cây theo mùa',
-    origin: body.origin || '',
-    season: body.season || 'Quanh năm',
-    tag: body.tag || undefined,
-    emoji: body.emoji || '🍎',
-    image: body.image || '',
-    images: (Array.isArray(body.images) ? body.images : body.image ? [body.image] : []).filter(Boolean).slice(0, 3),
-    desc: body.desc || '',
-    rating: Number(body.rating ?? 5),
+    stock,
+    category: String(body.category).trim(),
+    origin: String(body.origin || '').trim(),
+    season: String(body.season || 'Quanh năm').trim() || 'Quanh năm',
+    tag: String(body.tag || '').trim() || undefined,
+    emoji: String(body.emoji || '🍎').trim() || '🍎',
+    image: images[0],
+    images,
+    desc: String(body.desc || '').trim(),
+    rating,
   };
-  list.unshift(product);
-  saveProducts(list);
-  return NextResponse.json({ ok: true, product }, { status: 201 });
+
+  // Có Apps Script webhook thì Sheet là nguồn thật: ghi Sheet trước, lỗi thì
+  // báo lỗi rõ ràng thay vì chỉ lưu local rồi tưởng đã lên shop.
+  if (process.env.GOOGLE_SHEET_WEBHOOK_URL) {
+    const sheet = await appendProductToSheet(product);
+    if (!sheet.ok) {
+      return NextResponse.json({ ok: false, error: sheet.message, product }, { status: 502 });
+    }
+    try {
+      saveProducts([product, ...localProducts.filter((p) => p.id !== product.id)]);
+    } catch { /* Sheet đã ghi thành công; local chỉ là cache tạm. */ }
+    return NextResponse.json({ ok: true, product, sheet }, { status: 201 });
+  }
+
+  saveProducts([product, ...localProducts]);
+  return NextResponse.json({
+    ok: true,
+    product,
+    sheet: { ok: false, message: 'Chưa cấu hình Apps Script webhook — sản phẩm mới chỉ lưu local.' },
+  }, { status: 201 });
 }

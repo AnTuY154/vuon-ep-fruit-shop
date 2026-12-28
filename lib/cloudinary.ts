@@ -19,7 +19,8 @@ export async function uploadImage(file: File): Promise<string> {
   const fd = new FormData();
   fd.append('file', file);
   fd.append('upload_preset', uploadPreset);
-  fd.append('folder', 'vuon-ep');
+  // Không gửi folder từ client: preset `Hoa Qua` tự quyết folder lưu ảnh
+  // (kiểm chứng upload thật ngày 28/12/2026 ảnh vào folder `hoaqua`).
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
   const data = await res.json();
   if (!res.ok) throw new Error(data?.error?.message || `Upload thất bại (${res.status})`);
