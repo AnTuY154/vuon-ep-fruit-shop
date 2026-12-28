@@ -114,6 +114,23 @@ export async function updateSheetOrderStatus(id: string, status: string): Promis
   }
 }
 
+export async function updateSheetPaymentStatus(id: string, paymentStatus: string): Promise<boolean> {
+  const url = process.env.GOOGLE_SHEET_WEBHOOK_URL;
+  if (!url) return false;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'updatePaymentStatus', id, paymentStatus }),
+    });
+    if (!res.ok) return false;
+    const d = await res.json().catch(() => ({}));
+    return d.ok === true || d.updated === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getSheetOrders(): Promise<Order[]> {
   const sheetId = process.env.GOOGLE_SHEET_ID;
   if (!sheetId) return [];

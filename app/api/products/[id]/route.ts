@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getProducts, saveProducts } from '@/lib/db';
+import { requireAdmin } from '@/lib/admin-auth';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = requireAdmin(req); if (denied) return denied;
   const { id } = await params;
   const body = await req.json();
   const list = getProducts();
@@ -12,7 +14,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   return NextResponse.json({ ok: true, product: list[i] });
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = requireAdmin(req); if (denied) return denied;
   const { id } = await params;
   const list = getProducts().filter((p) => p.id !== id);
   saveProducts(list);

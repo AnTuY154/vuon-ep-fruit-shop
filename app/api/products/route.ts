@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getProducts, saveProducts } from '@/lib/db';
 import { getSheetProducts, productSource } from '@/lib/sheets';
 import type { Product } from '@/lib/types';
+import { requireAdmin } from '@/lib/admin-auth';
 
 export async function GET() {
   // Ưu tiên lấy mặt hàng từ Google Sheet tab SanPham (Admin yêu cầu).
@@ -14,6 +15,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const denied = requireAdmin(req); if (denied) return denied;
   const body = (await req.json()) as Partial<Product>;
   if (!body.name || !body.price) {
     return NextResponse.json({ ok: false, error: 'Thiếu tên hoặc giá.' }, { status: 400 });

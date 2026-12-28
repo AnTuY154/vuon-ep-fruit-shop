@@ -35,7 +35,7 @@ export default function Admin() {
     finally { setUploading(null); }
   }
 
-  useEffect(() => { if (sessionStorage.getItem('ve-admin') === '1') setAuthed(true); }, []);
+  useEffect(() => { fetch('/api/admin/login').then((r) => r.json()).then((d) => { if (d.authed) setAuthed(true); }).catch(() => {}); }, []);
   useEffect(() => { if (!authed) return; loadAll(); }, [authed]);
 
   async function loadAll() {
@@ -45,15 +45,22 @@ export default function Admin() {
       fetch('/api/settings').then((r) => r.json()),
       fetch('/api/categories').then((r) => r.json()),
     ]);
+    if (o && o.ok === false) { setAuthed(false); setMsg('Phiên đăng nhập đã hết hạn, đăng nhập lại nhé.'); return; }
     setOrders(o.orders || []); setProducts(p.products || []); setProductSource(p.source || 'local'); setSettings(s); setCategories(c.categories || []);
   }
-  function login(e: React.FormEvent) {
+  async function login(e: React.FormEvent) {
     e.preventDefault();
-    if (pw === 'vuonep123') { sessionStorage.setItem('ve-admin', '1'); setAuthed(true); }
-    else setMsg('Sai mật khẩu. Mặc định: vuonep123 (đổi trong .env.local).');
+    const res = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) { setPw(''); setMsg(''); setAuthed(true); }
+    else setMsg(d.error || 'Đăng nhập thất bại.');
   }
   async function updateStatus(id: string, status: string) {
     await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) });
+    loadAll();
+  }
+  async function updatePaymentStatus(id: string, paymentStatus: string) {
+    await fetch(`/api/orders/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentStatus }) });
     loadAll();
   }
   async function saveProduct(e: React.FormEvent) {
@@ -74,7 +81,7 @@ export default function Admin() {
   if (!authed) return (
     <div className="container" style={{ maxWidth: 460, paddingTop: 80 }}>
       <h1 className="serif">Admin — Góc Quả</h1>
-      <p className="meta">Chỉ chủ shop vào được. Mật khẩu mặc định <b>vuonep123</b> — đổi trong <code>.env.local</code> (ADMIN_PASSWORD).</p>
+      <p className="meta">Chỉ chủ shop vào được. Mật khẩu kiểm tra phía server (biến môi trường <code>ADMIN_PASSWORD</code>).</p>
       {msg && <div className="err">{msg}</div>}
       <form onSubmit={login}><div className="field"><label>Mật khẩu</label><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></div>
       <button className="btn" style={{ width: '100%' }}>Vào trang quản lý</button></form>
@@ -115,7 +122,7 @@ export default function Admin() {
                 <td><b>{o.customerName}</b><br />{o.phone}<br /><span className="meta">{o.address}</span>{o.note ? <><br /><span className="meta">📝 {o.note}</span></> : null}</td>
                 <td>{o.items.map((i) => <div key={i.productId}>{i.name} × {i.qty} {i.unit} — {formatVND(i.total)}</div>)}</td>
                 <td><b>{formatVND(o.total)}</b><br /><span className="meta">Ship {o.shippingFee === 0 ? '0đ' : formatVND(o.shippingFee)}</span></td>
-                <td>{o.paymentMethod}<br /><span className="pill">{o.paymentStatus}</span></td>
+                <td>{o.paymentMethod}<br /><select value={o.paymentStatus} onChange={(e) => updatePaymentStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }} aria-label={`Trạng thái thanh toán đơn ${o.id}`}><option>Chưa thanh toán</option><option>Đã thanh toán</option></select></td>
                 <td><select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} style={{ padding: '8px 10px' }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
               </tr>)}
             </tbody></table></div>

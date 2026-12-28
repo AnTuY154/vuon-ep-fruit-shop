@@ -16,7 +16,7 @@ npm run dev                  # mở http://localhost:3000
 ```
 
 - Shop: http://localhost:3000
-- Admin: http://localhost:3000/admin — mật khẩu mặc định `vuonep123`
+- Admin: http://localhost:3000/admin — mật khẩu mặc định `(đặt bằng ADMIN_PASSWORD phía server)`
 
 ## Đơn hàng → Google Sheet
 

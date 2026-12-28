@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getOrders, getProducts, nextOrderId, saveOrders, saveProducts } from '@/lib/db';
 import { appendOrderToSheet, getSheetOrders, getSheetProducts, updateSheetOrderStatus } from '@/lib/sheets';
 import type { Order, OrderItem, Product } from '@/lib/types';
+import { requireAdmin } from '@/lib/admin-auth';
 
 /** Danh mục bán thật: Sheet (tab SanPham) đè local theo id, món chỉ có local vẫn giữ. */
 async function getCatalog(): Promise<Product[]> {
@@ -12,7 +13,9 @@ async function getCatalog(): Promise<Product[]> {
   return [...sheet, ...local.filter((p) => !ids.has(p.id))];
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  // Danh sách đơn chứa tên/SĐT/địa chỉ khách — chỉ admin đăng nhập mới xem được.
+  const denied = requireAdmin(req); if (denied) return denied;
   // Đơn ghi vào Sheet mới là bản bền trên Vercel (file local chỉ là /tmp tạm
   // nên có thể mất khi đổi instance). Gộp cả 2 nguồn, trùng mã thì lấy bản local.
   const [local, sheet] = await Promise.all([Promise.resolve(getOrders()), getSheetOrders()]);
@@ -72,7 +75,11 @@ export async function POST(req: Request) {
     shippingFee,
     total: subtotal + shippingFee,
     paymentMethod: (paymentMethod as Order['paymentMethod']) || 'COD',
-    paymentStatus: paymentMethod === 'COD' ? 'Chưa thanh toán' : 'Đã thanh toán',
+    // Đơn mới luôn là 'Chưa thanh toán' — kể cả Chuyển khoản / SePay QR.
+    // Trước đây code ghi 'Đã thanh toán' ngay khi tạo đơn, trước khi tiền về.
+    // Chỉ đổi sang 'Đã thanh toán' khi shop xác nhận đã nhận tiền (trang /admin
+    // đã có nút đổi trạng thái thanh toán qua PATCH /api/orders/[id]).
+    paymentStatus: 'Chưa thanh toán',
     status: 'Mới',
     note: (note || '').trim(),
     source: 'Web',
@@ -100,6 +107,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const denied = requireAdmin(req); if (denied) return denied;
   const { id, status } = await req.json();
   const orders = getOrders();
   let o = orders.find((x) => x.id === id);
