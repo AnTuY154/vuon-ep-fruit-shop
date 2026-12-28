@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import type { Order, Product } from '@/lib/types';
 import { formatVND } from '@/lib/types';
 import { uploadImage } from '@/lib/cloudinary';
+import AdminDashboard from '@/components/AdminDashboard';
 
 const STATUSES = ['Mới', 'Đang chuẩn bị', 'Đang giao', 'Hoàn thành', 'Đã hủy'];
 
 export default function Admin() {
   const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState('');
-  const [tab, setTab] = useState<'orders' | 'products' | 'settings'>('orders');
+  const [tab, setTab] = useState<'dashboard' | 'orders' | 'products' | 'settings'>('dashboard');
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<any>(null);
@@ -135,28 +136,24 @@ export default function Admin() {
   );
 
   const shownOrders = orders.filter((o) => statusFilter === 'Tất cả' || o.status === statusFilter);
-  const revenue = orders.filter((o) => o.status !== 'Đã hủy').reduce((s, o) => s + o.total, 0);
 
   return (
     <div>
       <header className="topbar"><div className="container topbar-in">
-        <a className="logo serif" href="/"><img src="/logo.svg" alt="Góc Quả" width="34" height="34" />Góc Quả<span>.</span></a><b>Trang quản lý</b>
+        <a className="logo serif" href="/"><img src="/logo.svg" alt="Góc Quả" width="34" height="34" />Góc Quả<span>.</span></a><b className="admin-title">Trang quản lý</b>
         <span style={{ flex: 1 }} /><a className="btn btn-ghost btn-sm" href="/">Xem shop</a>
         <button className="btn btn-ghost btn-sm" onClick={() => { sessionStorage.removeItem('ve-admin'); setAuthed(false); }}>Đăng xuất</button>
       </div></header>
       <main className="container" style={{ paddingTop: 20 }}>
-        <div className="trust">
-          <div>🧾 <b>{orders.length} đơn hàng</b><br /><span className="meta">{orders.filter((o) => o.status === 'Mới').length} đơn mới chưa xử lý</span></div>
-          <div>💰 <b>{formatVND(revenue)}</b><br /><span className="meta">Doanh thu (trừ đơn đã hủy)</span></div>
-          <div><b>{products.length} mặt hàng</b><br /><span className="meta">{products.reduce((s, p) => s + p.stock, 0)} đơn vị còn trong kho</span></div>
-          <div><b>Google Sheet</b><br /><span className="meta">{settings?.sheet?.label || '…'}</span></div>
-        </div>
         <div className="chips">
+          <button className={tab === 'dashboard' ? 'chip active' : 'chip'} onClick={() => setTab('dashboard')}>Tổng quan</button>
           <button className={tab === 'orders' ? 'chip active' : 'chip'} onClick={() => setTab('orders')}>Đơn hàng</button>
           <button className={tab === 'products' ? 'chip active' : 'chip'} onClick={() => setTab('products')}>Mặt hàng</button>
           <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>Cài đặt Sheet</button>
         </div>
         {msg && <div className="ok-box" style={{ marginBottom: 14 }}>{msg}</div>}
+
+        {tab === 'dashboard' && <AdminDashboard orders={orders} products={products} />}
 
         {tab === 'orders' && <>
           <div className="chips">{['Tất cả', ...STATUSES].map((s) => <button key={s} className={statusFilter === s ? 'chip active' : 'chip'} onClick={() => setStatusFilter(s)}>{s}</button>)}</div>

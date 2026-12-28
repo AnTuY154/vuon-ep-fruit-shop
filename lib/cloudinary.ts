@@ -16,6 +16,10 @@ export async function uploadImage(file: File): Promise<string> {
   if (!cloudName || !uploadPreset) {
     throw new Error('Chưa cấu hình Cloudinary — điền NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME và NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET vào .env.local (xem README).');
   }
+  // Preset `Hoa Qua` là Unsigned và không tự giới hạn format/dung lượng.
+  // Kiểm tra ở Admin trước khi gửi; giới hạn tài khoản hiện tại là ảnh 10 MB.
+  if (!file.type.startsWith('image/')) throw new Error('File đã chọn không phải ảnh.');
+  if (file.size > 10 * 1024 * 1024) throw new Error('Ảnh vượt quá 10 MB. Vui lòng chọn ảnh nhỏ hơn.');
   const fd = new FormData();
   fd.append('file', file);
   fd.append('upload_preset', uploadPreset);
