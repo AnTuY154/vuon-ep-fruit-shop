@@ -393,7 +393,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   async function submitOrder(e: React.FormEvent) {
     e.preventDefault(); setError(''); setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const supabase = createSupabaseBrowserClient();
+      const accessToken = supabase ? (await supabase.auth.getSession()).data.session?.access_token : null;
+      const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
         body: JSON.stringify({ ...form, paymentMethod: hasFruitItems && form.paymentMethod === 'SePay QR' ? 'COD' : form.paymentMethod, items: cartItems.map((x) => ({ id: x.p.id, qty: x.qty, unit: x.unit })) }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Đặt hàng thất bại.');

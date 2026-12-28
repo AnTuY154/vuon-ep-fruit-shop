@@ -107,7 +107,7 @@ export default function Admin() {
         knownIds = new Set(list.map((o: Order) => o.id));
         if (fresh.length) notify(fresh[0]);
       } catch {}
-    }, 15000);
+    }, 60000);
     fetch('/api/orders').then((r) => r.json()).then((d) => { knownIds = new Set((d.orders || []).map((o: Order) => o.id)); first = false; }).catch(() => {});
     return () => { window.clearInterval(poll); if (supabase && channel) supabase.removeChannel(channel); };
   }, [authed]);
