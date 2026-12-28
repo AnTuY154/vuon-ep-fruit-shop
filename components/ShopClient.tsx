@@ -73,6 +73,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     paid?: boolean; expired?: boolean;
   } | null>(null);
   const [nowMs, setNowMs] = useState(Date.now());
+  const [savingQr, setSavingQr] = useState(false);
+  const [qrSaveMsg, setQrSaveMsg] = useState('');
 
   useEffect(() => {
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
@@ -133,6 +135,48 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[key]; else n[key] = qty; return n; });
   }
   const chosenUnit = (p: Product) => selUnit[p.id] || p.unit;
+  async function saveQrImage() {
+    if (!success?.payment?.qrUrl || savingQr) return;
+    setSavingQr(true); setQrSaveMsg('');
+    const filename = `goc-qua-qr-${success.payment.paymentCode}.png`;
+    const downloadUrl = `/api/payment-qr?orderId=${encodeURIComponent(success.id)}&code=${encodeURIComponent(success.payment.paymentCode)}`;
+    try {
+      const res = await fetch(downloadUrl);
+      if (!res.ok) throw new Error('Không tải được ảnh QR.');
+      const blob = await res.blob();
+      const file = new File([blob], filename, { type: blob.type || 'image/png' });
+      const nav = navigator as Navigator & {
+        canShare?: (data: { files: File[] }) => boolean;
+        share?: (data: { files: File[]; title: string; text: string }) => Promise<void>;
+      };
+      const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isIOS && nav.canShare?.({ files: [file] }) && nav.share) {
+        await nav.share({
+          files: [file],
+          title: 'QR thanh toán Góc Quả',
+          text: `QR thanh toán ${formatVND(success.payment.amount)} — nội dung ${success.payment.paymentCode}`,
+        });
+        setQrSaveMsg('Đã mở tùy chọn lưu ảnh QR.');
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setQrSaveMsg('Đã tải ảnh QR xuống máy.');
+      }
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') {
+        setQrSaveMsg('');
+      } else {
+        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+        setQrSaveMsg('Ảnh QR đã mở ở tab mới — nhấn giữ ảnh để lưu vào điện thoại.');
+      }
+    } finally {
+      setSavingQr(false);
+    }
+  }
   function openDetail(p: Product) { setDetail(p); setDetailQty(1); setDetailImg(0); setDetailImgFailed(false); setDetailUnit(chosenUnit(p)); }
   async function submitOrder(e: React.FormEvent) {
     e.preventDefault(); setError(''); setSubmitting(true);
@@ -142,6 +186,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Đặt hàng thất bại.');
       setSuccess({ id: d.order.id, total: d.order.total, sheetMsg: d.sheet?.message || '', payment: d.payment || null, paid: false, expired: false });
+      setQrSaveMsg('');
       setNowMs(Date.now());
       setCart({}); setCheckoutOpen(false); setCartOpen(false);
     } catch (err) { setError((err as Error).message); } finally { setSubmitting(false); }
@@ -306,13 +351,25 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                     {success.payment.accountHolder ? <><br />{success.payment.accountHolder}</> : null}
                     <br />Nội dung chuyển khoản: <b>{success.payment.paymentCode}</b>
                   </p>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => navigator.clipboard?.writeText(success.payment!.paymentCode).catch(() => {})}
-                  >
-                    Sao chép nội dung chuyển khoản
-                  </button>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 }}>
+                    {success.payment.qrUrl ? (
+                      <button type="button" className="btn btn-sm" onClick={saveQrImage} disabled={savingQr}>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
+                        {savingQr ? 'Đang lưu ảnh…' : 'Lưu ảnh QR'}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => navigator.clipboard?.writeText(success.payment!.paymentCode).catch(() => {})}
+                    >
+                      Sao chép nội dung chuyển khoản
+                    </button>
+                  </div>
+                  <p className="meta" style={{ marginTop: 8 }}>
+                    Dùng điện thoại: bấm <b>Lưu ảnh QR</b>, rồi mở app ngân hàng và chọn quét QR từ ảnh đã lưu.
+                  </p>
+                  {qrSaveMsg ? <p className="meta" role="status" aria-live="polite" style={{ marginTop: 6, color: '#2e7d32', fontWeight: 700 }}>{qrSaveMsg}</p> : null}
                   <p className="meta" style={{ marginTop: 10 }}>
                     {success.expired
                       ? 'Mã QR đã hết hạn hiển thị. Nếu bạn đã chuyển khoản, shop vẫn đối soát theo mã trên; chưa chuyển thì liên hệ shop để tạo mã mới.'
