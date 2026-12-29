@@ -22,7 +22,7 @@ export default function PolicyPage() {
     <main className="container policy-page">
       <a className="policy-back" href="/">← Về Góc Quả</a>
       <h1 className="serif">Chính sách và điều kiện giao dịch</h1>
-      <p className="policy-intro">Trang này công khai thông tin để khách kiểm tra trước khi đặt hàng tại Góc Quả. Khách gom đơn trên website rồi gửi tin nhắn soạn sẵn qua Zalo; đơn được xác nhận khi shop phản hồi trên Zalo.</p>
+      <p className="policy-intro">Trang này công khai thông tin để khách kiểm tra trước khi gửi đơn qua Zalo. Khách gom đơn trên website rồi gửi tin nhắn soạn sẵn qua Zalo; đơn được xác nhận khi shop phản hồi trên Zalo.</p>
       <nav className="policy-nav" aria-label="Mục chính sách">
         {sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
       </nav>
@@ -54,7 +54,7 @@ export default function PolicyPage() {
 
       <section id="gia" className="policy-card">
         <h2>4. Chính sách giá</h2>
-        <p>Giá hiển thị trên website là giá bán của từng mặt hàng theo đơn vị ghi kèm. Phí giao hàng được tính riêng theo địa chỉ và hiển thị trước khi khách xác nhận đặt hàng. Tổng dự kiến được thể hiện khi gom đơn và trong tin nhắn gửi Zalo; tổng cuối cùng do shop xác nhận qua Zalo, đặc biệt với phần mua theo quả chưa có giá cố định cần cân lại.</p>
+        <p>Giá hiển thị trên website là giá bán của từng mặt hàng theo đơn vị ghi kèm. Phí giao hàng được tính riêng theo địa chỉ và hiển thị trước khi khách gửi đơn qua Zalo. Tổng dự kiến được thể hiện khi gom đơn và trong tin nhắn gửi Zalo; tổng cuối cùng do shop xác nhận qua Zalo, đặc biệt với phần mua theo quả chưa có giá cố định cần cân lại.</p>
         <p>Thuế và các khoản phí khác, nếu phát sinh ngoài giá hàng và phí giao hàng đã hiển thị, sẽ được shop thông báo và chỉ thu khi khách đồng ý trước khi giao hàng.</p>
       </section>
 
