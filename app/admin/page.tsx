@@ -73,7 +73,7 @@ export default function Admin() {
     });
   }
 
-  useEffect(() => { try { localStorage.setItem('goc-qua-open-admin','1'); } catch {} fetch('/api/admin/login').then((r) => r.json()).then((d) => { if (d.authed) setAuthed(true); }).catch(() => {}); }, []);
+  useEffect(() => { fetch('/api/admin/login').then((r) => r.json()).then((d) => { if (d.authed) setAuthed(true); }).catch(() => {}); }, []);
   useEffect(() => { if (!authed) return; loadAll(); }, [authed]);
   useEffect(() => {
     if (!authed) return;
@@ -231,21 +231,12 @@ export default function Admin() {
 
   if (!authed) return (
     <div className="container" style={{ maxWidth: 460, paddingTop: 80 }}>
-      <h1 className="serif">Admin — Góc Quả</h1>
-      <p className="meta">Chỉ chủ shop vào được. Mật khẩu kiểm tra phía server (biến môi trường <code>ADMIN_PASSWORD</code>).</p>
       {msg && <div className="err">{msg}</div>}
-      {supabaseConfigured() ? <>
-        <div className="field"><label>Email admin Supabase</label><input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} autoComplete="email" /></div>
-        <div className="field"><label>Mật khẩu Supabase</label><input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" /></div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
-          <button type="button" className="btn" onClick={() => loginSupabase('in')}>Đăng nhập Supabase</button>
-          <button type="button" className="btn btn-ghost" onClick={() => loginSupabase('up')}>Tạo tài khoản admin</button>
-        </div>
-        <p className="meta">Hoặc dùng mật khẩu quản lý cũ trong giai đoạn chuyển đổi:</p>
-      </> : null}
-      <form onSubmit={login}><div className="field"><label>Mật khẩu quản lý</label><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
-      <button className="btn" style={{ width: '100%' }}>Vào trang quản lý</button></form>
-      <p><a href="/">← Về trang bán hàng</a></p>
+      <form onSubmit={(e) => { e.preventDefault(); loginSupabase('in'); }}>
+        <div className="field"><label>Tài khoản</label><input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} autoComplete="email" required /></div>
+        <div className="field"><label>Mật khẩu</label><input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" required /></div>
+        <button className="btn" style={{ width: '100%' }}>Đăng nhập</button>
+      </form>
     </div>
   );
 

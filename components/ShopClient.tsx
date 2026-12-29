@@ -257,6 +257,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [cartPulse, setCartPulse] = useState(false);
   const [flyBadge, setFlyBadge] = useState<{ id: number; qty: number; x: number; y: number } | null>(null);
   const headerCartRef = useRef<HTMLButtonElement>(null);
+  const logoTapRef = useRef({ count: 0, last: 0 });
   const bottomCartRef = useRef<HTMLButtonElement>(null);
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
@@ -294,12 +295,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [orderHistory, setOrderHistory] = useState<any[]>([]);
 
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('shop') === '1') localStorage.removeItem('goc-qua-open-admin');
-      const standalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
-      if (standalone && localStorage.getItem('goc-qua-open-admin') === '1') { window.location.replace('/admin'); return; }
-    } catch {}
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
       .catch(() => setLoading(false));
     try { const savedLang = localStorage.getItem('goc-qua-lang'); if (savedLang === 'en' || savedLang === 'vi') { setLang(savedLang); document.documentElement.lang = savedLang; } } catch {}
@@ -638,7 +633,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         </div>
         <div className="wordmark-row">
           <Sprig />
-          <a className="wordmark serif" href="/">Góc Quả</a>
+          <a className="wordmark serif" href="/" onClick={(e) => { e.preventDefault(); const now = Date.now(); const tap = logoTapRef.current; tap.count = now - tap.last > 2000 ? 1 : tap.count + 1; tap.last = now; if (tap.count >= 5) { tap.count = 0; window.location.href = '/admin'; } }}>Góc Quả</a>
           <Sprig flip />
         </div>
         <button type="button" className="icon-btn brand-account" onClick={() => setAccountOpen(true)} aria-label={t.account}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></svg></button>
