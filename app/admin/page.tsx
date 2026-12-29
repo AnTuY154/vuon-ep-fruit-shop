@@ -265,7 +265,6 @@ export default function Admin() {
           <p className="meta" style={{ margin: '6px 0 10px' }}>Admin đang mở trang sẽ nhận realtime. Bật push để điện thoại/máy này nhận thông báo kể cả khi không mở Admin. iPhone cần thêm web vào Màn hình chính trước.</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-sm" onClick={enablePush}>Bật thông báo trên máy này</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { const res = await fetch('/api/push/test', { method: 'POST' }); const d = await res.json().catch(() => ({})); setPushMsg(res.ok ? `Đã gửi thông báo thử tới ${d.sent}/${d.total} máy.` : `Chưa gửi được thông báo thử (${d.sent || 0}/${d.total || 0} máy). ${d.errors?.[0]?.message || d.error || ''}`); }}>Gửi thông báo thử</button>
           </div>
           {pushMsg ? <p className="meta" role="status" style={{ marginTop: 10, fontWeight: 700 }}>{pushMsg}</p> : null}
         </div>
