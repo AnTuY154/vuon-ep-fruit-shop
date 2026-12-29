@@ -294,6 +294,12 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [orderHistory, setOrderHistory] = useState<any[]>([]);
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('shop') === '1') localStorage.removeItem('goc-qua-open-admin');
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+      if (standalone && localStorage.getItem('goc-qua-open-admin') === '1') { window.location.replace('/admin'); return; }
+    } catch {}
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
       .catch(() => setLoading(false));
     try { const savedLang = localStorage.getItem('goc-qua-lang'); if (savedLang === 'en' || savedLang === 'vi') { setLang(savedLang); document.documentElement.lang = savedLang; } } catch {}

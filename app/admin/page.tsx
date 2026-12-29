@@ -73,7 +73,7 @@ export default function Admin() {
     });
   }
 
-  useEffect(() => { fetch('/api/admin/login').then((r) => r.json()).then((d) => { if (d.authed) setAuthed(true); }).catch(() => {}); }, []);
+  useEffect(() => { try { localStorage.setItem('goc-qua-open-admin','1'); } catch {} fetch('/api/admin/login').then((r) => r.json()).then((d) => { if (d.authed) setAuthed(true); }).catch(() => {}); }, []);
   useEffect(() => { if (!authed) return; loadAll(); }, [authed]);
   useEffect(() => {
     if (!authed) return;
