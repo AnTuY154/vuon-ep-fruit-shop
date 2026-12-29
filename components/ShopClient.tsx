@@ -265,9 +265,9 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         customer_name: nextProfile.customerName, phone: nextProfile.phone, address: nextProfile.address,
         updated_at: new Date().toISOString(),
       });
-      setProfileMsg(error ? 'Đã lưu trên máy này, nhưng chưa đồng bộ được vào tài khoản. Bạn thử lại sau nhé.' : 'Đã lưu hồ sơ vào tài khoản của bạn.');
+      setProfileMsg(error ? 'Chưa lưu được hồ sơ. Bạn thử lại sau nhé.' : 'Đã lưu hồ sơ.');
     } else {
-      setProfileMsg('Đã lưu trên máy này. Đăng nhập để dùng hồ sơ trên máy khác.');
+      setProfileMsg('Đã lưu hồ sơ.');
     }
   }
   async function signInOrUp(mode: 'in' | 'up') {
@@ -275,11 +275,13 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     if (!supabase) { setProfileMsg('Tính năng tài khoản đang tạm ngưng. Bạn vẫn đặt hàng bình thường nhé.'); return; }
     if (!authEmail.trim() || authPassword.length < 8) { setProfileMsg('Bạn nhập email và mật khẩu tối thiểu 8 ký tự nhé.'); return; }
     if (mode === 'up' && authPassword !== authConfirmPassword) { setProfileMsg('Mật khẩu nhập lại chưa khớp. Bạn kiểm tra lại nhé.'); return; }
+    const nextProfile = { customerName: profile.customerName.trim(), phone: profile.phone.trim(), address: profile.address.trim() };
+    if (mode === 'up' && (!nextProfile.customerName || !/^0\d{8,9}$/.test(nextProfile.phone) || !nextProfile.address)) { setProfileMsg('Bạn nhập đủ tên người nhận, số điện thoại 10 số bắt đầu bằng 0 và địa chỉ giao hàng nhé.'); return; }
     setAuthBusy(true);
     try {
       const result = mode === 'in'
         ? await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword })
-        : await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: `${window.location.origin}/` } });
+        : await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: `${window.location.origin}/`, data: nextProfile } });
       if (result.error) throw result.error;
       setAuthPassword(''); setAuthConfirmPassword('');
       const alreadyRegistered = mode === 'up' && result.data.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0;
@@ -290,8 +292,13 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           : mode === 'up'
             ? 'Tạo tài khoản và đăng nhập thành công.'
             : 'Đăng nhập thành công.');
-      if (result.data.user && profile.customerName && profile.phone && profile.address) {
-        await supabase.from('profiles').upsert({ id: result.data.user.id, email: result.data.user.email || authEmail.trim(), customer_name: profile.customerName, phone: profile.phone, address: profile.address, updated_at: new Date().toISOString() });
+      if (mode === 'up' && !alreadyRegistered) {
+        localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
+        setProfile(nextProfile);
+        setForm((current) => ({ ...current, ...nextProfile }));
+      }
+      if (result.data.user && result.data.session && nextProfile.customerName && nextProfile.phone && nextProfile.address) {
+        await supabase.from('profiles').upsert({ id: result.data.user.id, email: result.data.user.email || authEmail.trim(), customer_name: nextProfile.customerName, phone: nextProfile.phone, address: nextProfile.address, updated_at: new Date().toISOString() });
       }
     } catch (e) { setProfileMsg((e as Error).message); }
     finally { setAuthBusy(false); }
@@ -312,13 +319,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     const supabase = createSupabaseBrowserClient();
     if (supabase) await supabase.auth.signOut();
     setAuthUser(null);
-    setProfileMsg('Đã đăng xuất. Thông tin trên máy này vẫn còn để bạn đặt hàng nhanh.');
-  }
-  function deleteProfile() {
-    localStorage.removeItem('goc-qua-profile:v1');
-    setProfile({ customerName: '', phone: '', address: '' });
-    setForm((current) => ({ ...current, customerName: '', phone: '', address: '' }));
-    setProfileMsg('Đã xóa thông tin tài khoản khỏi máy này.');
+    setProfileMsg('Đã đăng xuất.');
   }
   const maxQtyFor = (p: Product, unit: string) => (unit === 'quả' ? 99 : Math.max(minQty(unit), p.stock));
   const qtyFor = (p: Product, unit: string) => {
@@ -644,7 +645,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <div className="modal-card account-card">
             <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setAccountOpen(false)}>Đóng</button>
             <h2 className="serif" style={{ marginTop: 0 }}>Tài khoản của bạn</h2>
-            <p className="meta">{authUser ? `Đã đăng nhập ${authUser.email || ''}.` : supabaseConfigured() ? 'Đăng nhập để dùng hồ sơ trên máy khác. Chưa đăng nhập vẫn lưu được trên máy này.' : 'Lưu thông tin giao hàng trên máy này để lần sau đặt nhanh hơn.'}</p>
+            <p className="meta">{authUser ? `Đã đăng nhập ${authUser.email || ''}.` : supabaseConfigured() ? 'Đăng nhập hoặc tạo tài khoản để đặt hàng nhanh hơn.' : 'Tính năng tài khoản đang tạm ngưng.'}</p>
             {!authUser && supabaseConfigured() ? <>
               <div className="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
                 <button type="button" role="tab" aria-selected={authMode === 'in'} className={authMode === 'in' ? 'active' : ''} onClick={() => { setAuthMode('in'); setProfileMsg(''); }}>Đăng nhập</button>
@@ -654,17 +655,23 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 <div className="field"><label>Email {authMode === 'up' ? 'đăng ký' : 'đăng nhập'}</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="ban@example.com" autoComplete="email" required /></div>
                 <PasswordField label="Mật khẩu" value={authPassword} onChange={setAuthPassword} autoComplete={authMode === 'up' ? 'new-password' : 'current-password'} />
                 {authMode === 'up' ? <PasswordField label="Nhập lại mật khẩu" value={authConfirmPassword} onChange={setAuthConfirmPassword} autoComplete="new-password" /> : null}
+                {authMode === 'up' ? <>
+                  <div className="field"><label>Tên người nhận *</label><input value={profile.customerName} onChange={(e) => setProfile({ ...profile, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" required /></div>
+                  <div className="field"><label>Số điện thoại *</label><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" autoComplete="tel" required /></div>
+                  <div className="field"><label>Địa chỉ giao hàng *</label><textarea value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} placeholder="Số nhà, đường, phường, quận, Hà Nội…" autoComplete="street-address" rows={3} required /></div>
+                </> : null}
                 <button type="submit" className="btn" style={{ width: '100%', marginBottom: 10 }} disabled={authBusy}>{authBusy ? 'Đang xử lý…' : authMode === 'up' ? 'Tạo tài khoản và gửi email xác nhận' : 'Đăng nhập'}</button>
               </form>
               {authMode === 'up' ? <button type="button" className="btn btn-ghost" style={{ width: '100%', marginBottom: 14 }} disabled={authBusy} onClick={resendConfirmation}>Gửi lại email xác nhận</button> : null}
             </> : null}
-            {authUser ? <button type="button" className="btn btn-ghost" style={{ width: '100%', marginBottom: 14 }} onClick={signOut}>Đăng xuất</button> : null}
-            <div className="field"><label>Tên người nhận *</label><input value={profile.customerName} onChange={(e) => setProfile({ ...profile, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" /></div>
-            <div className="field"><label>Số điện thoại *</label><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" autoComplete="tel" /></div>
-            <div className="field"><label>Địa chỉ giao hàng *</label><textarea value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} placeholder="Số nhà, đường, phường, quận, Hà Nội…" autoComplete="street-address" rows={3} /></div>
+            {authUser ? <>
+              <div className="field"><label>Tên người nhận *</label><input value={profile.customerName} onChange={(e) => setProfile({ ...profile, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" /></div>
+              <div className="field"><label>Số điện thoại *</label><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="VD: 0912345678" inputMode="tel" autoComplete="tel" /></div>
+              <div className="field"><label>Địa chỉ giao hàng *</label><textarea value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} placeholder="Số nhà, đường, phường, quận, Hà Nội…" autoComplete="street-address" rows={3} /></div>
+              <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>Lưu hồ sơ</button>
+              <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={signOut}>Đăng xuất</button>
+            </> : null}
             {profileMsg ? <p className="meta" role="status" aria-live="polite" style={{ color: '#2e7d32', fontWeight: 700 }}>{profileMsg}</p> : null}
-            <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>{authUser ? 'Lưu và đồng bộ hồ sơ' : 'Lưu thông tin trên máy này'}</button>
-            <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={deleteProfile}>Xóa thông tin khỏi máy này</button>
           </div>
         </div>
       )}
