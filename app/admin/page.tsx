@@ -155,6 +155,8 @@ export default function Admin() {
       if (permission !== 'granted') { setPushMsg('Bạn chưa cấp quyền thông báo cho Góc Quả.'); return; }
       const registration = await navigator.serviceWorker.register('/sw.js');
       const key = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(publicKey.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+      const existing = await registration.pushManager.getSubscription();
+      if (existing) await existing.unsubscribe();
       const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       const supabase = createSupabaseBrowserClient();
       const accessToken = supabase ? (await supabase.auth.getSession()).data.session?.access_token : null;
