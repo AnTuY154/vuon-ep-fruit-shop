@@ -265,14 +265,14 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
         customer_name: nextProfile.customerName, phone: nextProfile.phone, address: nextProfile.address,
         updated_at: new Date().toISOString(),
       });
-      setProfileMsg(error ? `Đã lưu trên máy này, nhưng chưa đồng bộ Supabase: ${error.message}` : 'Đã lưu và đồng bộ vào tài khoản Supabase của bạn.');
+      setProfileMsg(error ? 'Đã lưu trên máy này, nhưng chưa đồng bộ được vào tài khoản. Bạn thử lại sau nhé.' : 'Đã lưu hồ sơ vào tài khoản của bạn.');
     } else {
-      setProfileMsg('Đã lưu trên máy này. Đăng nhập để đồng bộ hồ sơ lên Supabase và dùng trên máy khác.');
+      setProfileMsg('Đã lưu trên máy này. Đăng nhập để dùng hồ sơ trên máy khác.');
     }
   }
   async function signInOrUp(mode: 'in' | 'up') {
     const supabase = createSupabaseBrowserClient();
-    if (!supabase) { setProfileMsg('Supabase chưa được cấu hình trên web.'); return; }
+    if (!supabase) { setProfileMsg('Tính năng tài khoản đang tạm ngưng. Bạn vẫn đặt hàng bình thường nhé.'); return; }
     if (!authEmail.trim() || authPassword.length < 8) { setProfileMsg('Bạn nhập email và mật khẩu tối thiểu 8 ký tự nhé.'); return; }
     if (mode === 'up' && authPassword !== authConfirmPassword) { setProfileMsg('Mật khẩu nhập lại chưa khớp. Bạn kiểm tra lại nhé.'); return; }
     setAuthBusy(true);
@@ -289,7 +289,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           ? 'Đã gửi email xác nhận tới hộp thư của bạn. Bạn kiểm tra cả mục Spam/Quảng cáo, bấm liên kết xác nhận rồi quay lại đăng nhập nhé.'
           : mode === 'up'
             ? 'Tạo tài khoản và đăng nhập thành công.'
-            : 'Đăng nhập thành công. Hồ sơ giao hàng sẽ được đồng bộ vào Supabase.');
+            : 'Đăng nhập thành công.');
       if (result.data.user && profile.customerName && profile.phone && profile.address) {
         await supabase.from('profiles').upsert({ id: result.data.user.id, email: result.data.user.email || authEmail.trim(), customer_name: profile.customerName, phone: profile.phone, address: profile.address, updated_at: new Date().toISOString() });
       }
@@ -298,7 +298,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   }
   async function resendConfirmation() {
     const supabase = createSupabaseBrowserClient();
-    if (!supabase) { setProfileMsg('Supabase chưa được cấu hình trên web.'); return; }
+    if (!supabase) { setProfileMsg('Tính năng tài khoản đang tạm ngưng. Bạn vẫn đặt hàng bình thường nhé.'); return; }
     if (!authEmail.trim()) { setProfileMsg('Bạn nhập email cần gửi lại xác nhận nhé.'); return; }
     setAuthBusy(true);
     try {
@@ -644,7 +644,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <div className="modal-card account-card">
             <button className="btn btn-ghost btn-sm" style={{ float: 'right' }} onClick={() => setAccountOpen(false)}>Đóng</button>
             <h2 className="serif" style={{ marginTop: 0 }}>Tài khoản của bạn</h2>
-            <p className="meta">{authUser ? `Đã đăng nhập ${authUser.email || ''}. Hồ sơ được đồng bộ vào Supabase và chỉ tài khoản của bạn xem/sửa được.` : supabaseConfigured() ? 'Đăng nhập để đồng bộ hồ sơ lên Supabase và dùng trên máy khác. Chưa đăng nhập vẫn lưu được trên máy này.' : 'Lưu thông tin giao hàng trên máy này để lần sau đặt nhanh hơn.'}</p>
+            <p className="meta">{authUser ? `Đã đăng nhập ${authUser.email || ''}.` : supabaseConfigured() ? 'Đăng nhập để dùng hồ sơ trên máy khác. Chưa đăng nhập vẫn lưu được trên máy này.' : 'Lưu thông tin giao hàng trên máy này để lần sau đặt nhanh hơn.'}</p>
             {!authUser && supabaseConfigured() ? <>
               <div className="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
                 <button type="button" role="tab" aria-selected={authMode === 'in'} className={authMode === 'in' ? 'active' : ''} onClick={() => { setAuthMode('in'); setProfileMsg(''); }}>Đăng nhập</button>
@@ -665,7 +665,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             {profileMsg ? <p className="meta" role="status" aria-live="polite" style={{ color: '#2e7d32', fontWeight: 700 }}>{profileMsg}</p> : null}
             <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>{authUser ? 'Lưu và đồng bộ hồ sơ' : 'Lưu thông tin trên máy này'}</button>
             <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={deleteProfile}>Xóa thông tin khỏi máy này</button>
-            <p className="meta" style={{ marginTop: 14 }}>Mật khẩu do Supabase Auth quản lý, web không lưu mật khẩu trong localStorage .</p>
           </div>
         </div>
       )}
@@ -832,7 +831,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
                 </div>
               )
             ) : null}
-            <p className="meta">{success.databaseMsg}</p>
             <p className="meta">{SHOP_INFO.paymentSupport}<br />Đổi trả: {SHOP_INFO.returnPolicy}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
               <a className="btn btn-ghost btn-sm" href={SHOP_INFO.phoneHref}>Gọi {SHOP_INFO.phoneDisplay}</a>
