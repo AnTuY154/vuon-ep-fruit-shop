@@ -688,6 +688,11 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             <a href="/chinh-sach#doi-tra">{t.returns}</a>
             <a href="/chinh-sach#khieu-nai">{t.complaints}</a>
           </nav>
+      {!cartOpen && !checkoutOpen && !accountOpen && !detail && !success ? <button type="button" className={`sticky-cart${cartPulse ? ' cart-pulse' : ''}`} onClick={() => setCartOpen(true)} aria-label={t.cart}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" /></svg>
+        <span>{lang === 'en' ? 'Cart' : 'Giỏ hàng'}</span>
+        {cartCount > 0 ? <b>{formatQty(cartCount)} · {formatVND(subtotal)}</b> : null}
+      </button> : null}
           <p className="footer-note">{t.returnPolicy}</p>
         </section>
         <section className="footer-map">
