@@ -69,6 +69,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [authUser, setAuthUser] = useState<{ id: string; email?: string } | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
   const [detail, setDetail] = useState<Product | null>(null);
   const [detailImg, setDetailImg] = useState(0);
   const [detailImgFailed, setDetailImgFailed] = useState(false);
@@ -533,6 +534,15 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <p><b>Đổi trả:</b> {SHOP_INFO.returnPolicy}</p>
           <p><b>Hỗ trợ thanh toán:</b> {SHOP_INFO.paymentSupport}</p>
         </div>
+        <nav className="policy-links" aria-label="Chính sách Góc Quả">
+          <a href="/chinh-sach#thong-tin-chu-shop">Thông tin chủ shop</a>
+          <a href="/chinh-sach#bao-mat">Bảo mật</a>
+          <a href="/chinh-sach#gia">Giá</a>
+          <a href="/chinh-sach#thanh-toan">Thanh toán</a>
+          <a href="/chinh-sach#giao-hang">Giao hàng</a>
+          <a href="/chinh-sach#doi-tra">Đổi trả</a>
+          <a href="/chinh-sach#khieu-nai">Khiếu nại</a>
+        </nav>
       </div></footer>
 
       <nav className="bottomnav" aria-label="Điều hướng chính">
@@ -683,7 +693,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               <div className="field"><label>Ghi chú (không bắt buộc)</label><textarea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="VD: Giao buổi chiều, gọi trước 30 phút…" /></div>
               <p className="meta">Gồm {cartCount} món · Ship {ship === null ? 'tính theo địa chỉ' : ship === 0 ? 'miễn phí' : formatVND(ship)} · {form.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : 'Chuyển khoản trước khi giao — shop xác nhận sau khi nhận tiền'}</p>
               <p className="meta">Đổi trả: {SHOP_INFO.returnPolicy}<br />{SHOP_INFO.paymentSupport}</p>
-              <button className="btn" style={{ width: '100%' }} disabled={submitting || shippingLoading || !quoteForAddress}>{submitting ? 'Đang gửi đơn…' : shippingLoading ? 'Đang tính phí ship…' : !quoteForAddress ? 'Nhập địa chỉ để tính ship' : `Xác nhận đặt hàng — ${hasFruitItems ? 'đã chốt + ship ' : ''}${formatVND(subtotal + (ship || 0))}`}</button>
+              <label className="consent"><input type="checkbox" checked={policyAccepted} onChange={(e) => setPolicyAccepted(e.target.checked)} required /><span>Tôi đã xem giỏ hàng, tổng tiền và đồng ý với <a href="/chinh-sach" target="_blank" rel="noreferrer">chính sách giá, thanh toán, giao hàng, đổi trả và bảo mật</a> của Góc Quả.</span></label>
+              <button className="btn" style={{ width: '100%' }} disabled={submitting || shippingLoading || !quoteForAddress || !policyAccepted}>{submitting ? 'Đang gửi đơn…' : shippingLoading ? 'Đang tính phí ship…' : !quoteForAddress ? 'Nhập địa chỉ để tính ship' : `Xác nhận đặt hàng — ${hasFruitItems ? 'đã chốt + ship ' : ''}${formatVND(subtotal + (ship || 0))}`}</button>
               <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCheckoutOpen(false)}>Quay lại giỏ</button>
             </form>
           </div>
