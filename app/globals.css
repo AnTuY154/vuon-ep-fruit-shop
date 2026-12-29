@@ -96,7 +96,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .overlay{position:absolute;inset:0;background:rgba(50,40,25,.45)}
 .panel{position:relative;width:min(460px,94vw);background:var(--canvas);height:100%;overflow:auto;padding:22px}
 .panel h2{margin-top:0}
-.line-item{display:flex;gap:12px;background:var(--card);border:1px solid var(--gold-line);border-radius:16px;padding:12px;margin-bottom:10px;align-items:center}
+.line-item{position:relative;display:flex;gap:12px;background:var(--card);border:1px solid var(--gold-line);border-radius:16px;padding:12px;margin-bottom:10px;align-items:center}
 .line-item .meta{white-space:nowrap}
 .thumb{width:56px;height:56px;object-fit:cover;border-radius:12px;flex-shrink:0}
 .thumb-ph{width:56px;height:56px;border-radius:12px;flex-shrink:0;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-dark);font-family:var(--font-display),Georgia,serif;font-size:24px}
@@ -314,3 +314,28 @@ th{background:var(--gold-soft)}
 .policy-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-weight:700}
 .consent{display:flex;gap:10px;align-items:flex-start;background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:14px}
 .consent input{width:20px;height:20px;flex:none;margin-top:2px}.consent a{text-decoration:underline;font-weight:700}
+
+.icon-remove{position:absolute;top:8px;right:8px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.icon-remove:hover,.icon-remove:focus-visible{background:var(--gold-soft);color:#9b3d2e;outline:none}
+.icon-remove svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.line-item-info{padding-right:34px}
+
+.qty-input{display:flex;align-items:center;gap:4px;min-width:74px;border:1.5px solid #c9a86a;border-radius:999px;background:#fff;padding:0 10px}
+.qty-input input{width:42px;border:0;outline:0;background:transparent;text-align:right;font:inherit;font-weight:900;color:#3a2a17;padding:10px 0}
+.qty-input span{font-size:13px;font-weight:800;color:var(--muted)}
+
+/* Footer dễ quét mắt + bản đồ/chỉ đường */
+.footer{margin-top:28px;padding:34px 0 118px;background:rgba(255,253,246,.72);border-top:1px solid var(--gold-line);color:var(--muted)}
+.footer-grid{display:grid;grid-template-columns:1.15fr 1fr .85fr 1.35fr;gap:28px;align-items:start}
+.footer-brand b{font-size:34px;color:var(--gold-dark);letter-spacing:.02em}.footer-brand p{line-height:1.65;margin:10px 0 18px}
+.footer-actions{display:flex;flex-wrap:wrap;gap:10px}.footer-actions a,.footer-directions{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:999px;font-weight:800;text-decoration:none}
+.footer-call{background:var(--gold);color:#3a2a17}.footer-zalo{background:#e8f3ff;color:#075ea8;border:1px solid #b9d9f5}
+.footer-block h2,.footer-map h2{font-size:17px;color:var(--ink);margin:4px 0 14px}
+.footer-block p{line-height:1.55;margin:0 0 14px}.footer-block p span{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-dark);margin-bottom:3px}.footer-block p b{color:var(--ink)}
+.footer-policy{display:grid;gap:9px}.footer-policy a{color:var(--ink);font-weight:700;text-decoration:none}.footer-policy a:hover{text-decoration:underline}
+.footer-note{font-size:13px;margin-top:16px!important}
+.footer-map-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.footer-map-head a{font-weight:800;color:var(--gold-dark)}
+.footer-map iframe{display:block;width:100%;height:230px;border:1px solid var(--gold-line);border-radius:18px;background:#eee}
+.footer-directions{width:100%;margin-top:10px;background:var(--ink);color:#fff}
+@media(max-width:980px){.footer-grid{grid-template-columns:1fr 1fr}.footer-map{grid-column:span 2}}
+@media(max-width:640px){.footer{padding:28px 0 112px}.footer-grid{grid-template-columns:1fr;gap:24px}.footer-map{grid-column:auto}.footer-map iframe{height:250px}.footer-brand b{font-size:32px}}

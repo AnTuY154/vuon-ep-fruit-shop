@@ -60,6 +60,10 @@ export async function POST(req: Request) {
     // Đơn vị khách chọn: đơn vị gốc (kg/hộp...) hoặc "quả" khi món đó có giá/quả.
     // Giá lấy từ dữ liệu của shop (không tin giá client gửi lên).
     const unit = (it.unit || p.unit).trim();
+    const isKg = unit.toLowerCase() === 'kg';
+    if (isKg ? Math.abs(it.qty * 100 - Math.round(it.qty * 100)) > 1e-9 : !Number.isInteger(it.qty)) {
+      return NextResponse.json({ ok: false, error: isKg ? 'Số kg có thể nhập lẻ tối đa 2 chữ số thập phân, ví dụ 2,5kg.' : 'Số lượng theo quả/hộp phải là số nguyên.' }, { status: 400 });
+    }
     let price: number;
     if (unit === 'quả') {
       if (!p.sellByFruit && !p.pricePerFruit) return NextResponse.json({ ok: false, error: `${p.name} chưa bán theo quả.` }, { status: 400 });
@@ -73,7 +77,7 @@ export async function POST(req: Request) {
       if (it.qty > p.stock) return NextResponse.json({ ok: false, error: `${p.name} chỉ còn ${p.stock} ${p.unit}.` }, { status: 400 });
       price = p.price;
     }
-    orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit, price, total: price * it.qty });
+    orderItems.push({ productId: p.id, name: p.name, qty: it.qty, unit, price, total: Math.round(price * it.qty) });
   }
   const fruitItems = orderItems.filter((x) => x.unit === 'quả' && !x.price);
   const regularItems = orderItems.filter((x) => !fruitItems.includes(x));
