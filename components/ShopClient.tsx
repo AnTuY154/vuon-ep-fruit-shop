@@ -55,6 +55,11 @@ const Sprig = ({ flip }: { flip?: boolean }) => (
   </span>
 );
 
+function PasswordField({ label, value, onChange, autoComplete }: { label: string; value: string; onChange: (value: string) => void; autoComplete: string }) {
+  const [show, setShow] = useState(false);
+  return <div className="field"><label>{label}</label><div className="password-field"><input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Tối thiểu 8 ký tự" autoComplete={autoComplete} /><button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`} title={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>{show ? <path d="M4 4l16 16"/> : null}</svg></button></div></div>;
+}
+
 export default function Shop({ initialProducts }: { initialProducts: Product[] }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [loading, setLoading] = useState(true);
@@ -72,6 +77,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [profileMsg, setProfileMsg] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [authConfirmPassword, setAuthConfirmPassword] = useState('');
+  const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
   const [authUser, setAuthUser] = useState<{ id: string; email?: string } | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -267,20 +274,38 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     const supabase = createSupabaseBrowserClient();
     if (!supabase) { setProfileMsg('Supabase chưa được cấu hình trên web.'); return; }
     if (!authEmail.trim() || authPassword.length < 8) { setProfileMsg('Bạn nhập email và mật khẩu tối thiểu 8 ký tự nhé.'); return; }
+    if (mode === 'up' && authPassword !== authConfirmPassword) { setProfileMsg('Mật khẩu nhập lại chưa khớp. Bạn kiểm tra lại nhé.'); return; }
     setAuthBusy(true);
     try {
       const result = mode === 'in'
         ? await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword })
         : await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: `${window.location.origin}/` } });
       if (result.error) throw result.error;
-      setAuthPassword('');
-      setProfileMsg(mode === 'up' && !result.data.session
-        ? 'Đã tạo tài khoản. Bạn mở email để xác nhận, rồi quay lại đăng nhập nhé.'
-        : 'Đăng nhập thành công. Hồ sơ giao hàng sẽ được đồng bộ vào Supabase.');
+      setAuthPassword(''); setAuthConfirmPassword('');
+      const alreadyRegistered = mode === 'up' && result.data.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0;
+      setProfileMsg(alreadyRegistered
+        ? 'Email này đã có tài khoản nên hệ thống không gửi email tạo mới. Bạn đăng nhập, hoặc bấm “Gửi lại email xác nhận” nếu chưa xác nhận.'
+        : mode === 'up' && !result.data.session
+          ? 'Đã gửi email xác nhận tới hộp thư của bạn. Bạn kiểm tra cả mục Spam/Quảng cáo, bấm liên kết xác nhận rồi quay lại đăng nhập nhé.'
+          : mode === 'up'
+            ? 'Tạo tài khoản và đăng nhập thành công.'
+            : 'Đăng nhập thành công. Hồ sơ giao hàng sẽ được đồng bộ vào Supabase.');
       if (result.data.user && profile.customerName && profile.phone && profile.address) {
         await supabase.from('profiles').upsert({ id: result.data.user.id, email: result.data.user.email || authEmail.trim(), customer_name: profile.customerName, phone: profile.phone, address: profile.address, updated_at: new Date().toISOString() });
       }
     } catch (e) { setProfileMsg((e as Error).message); }
+    finally { setAuthBusy(false); }
+  }
+  async function resendConfirmation() {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { setProfileMsg('Supabase chưa được cấu hình trên web.'); return; }
+    if (!authEmail.trim()) { setProfileMsg('Bạn nhập email cần gửi lại xác nhận nhé.'); return; }
+    setAuthBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: authEmail.trim(), options: { emailRedirectTo: `${window.location.origin}/` } });
+      if (error) throw error;
+      setProfileMsg('Đã yêu cầu gửi lại email xác nhận. Bạn kiểm tra hộp thư đến và mục Spam/Quảng cáo nhé.');
+    } catch (e) { setProfileMsg(`Chưa gửi lại được email xác nhận: ${(e as Error).message}`); }
     finally { setAuthBusy(false); }
   }
   async function signOut() {
@@ -621,12 +646,17 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             <h2 className="serif" style={{ marginTop: 0 }}>Tài khoản của bạn</h2>
             <p className="meta">{authUser ? `Đã đăng nhập ${authUser.email || ''}. Hồ sơ được đồng bộ vào Supabase và chỉ tài khoản của bạn xem/sửa được.` : supabaseConfigured() ? 'Đăng nhập để đồng bộ hồ sơ lên Supabase và dùng trên máy khác. Chưa đăng nhập vẫn lưu được trên máy này.' : 'Lưu thông tin giao hàng trên máy này để lần sau đặt nhanh hơn.'}</p>
             {!authUser && supabaseConfigured() ? <>
-              <div className="field"><label>Email đăng nhập</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="ban@example.com" autoComplete="email" /></div>
-              <div className="field"><label>Mật khẩu</label><input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Tối thiểu 8 ký tự" autoComplete="current-password" /></div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-                <button type="button" className="btn" disabled={authBusy} onClick={() => signInOrUp('in')}>Đăng nhập</button>
-                <button type="button" className="btn btn-ghost" disabled={authBusy} onClick={() => signInOrUp('up')}>Tạo tài khoản</button>
+              <div className="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
+                <button type="button" role="tab" aria-selected={authMode === 'in'} className={authMode === 'in' ? 'active' : ''} onClick={() => { setAuthMode('in'); setProfileMsg(''); }}>Đăng nhập</button>
+                <button type="button" role="tab" aria-selected={authMode === 'up'} className={authMode === 'up' ? 'active' : ''} onClick={() => { setAuthMode('up'); setProfileMsg(''); }}>Tạo tài khoản</button>
               </div>
+              <form onSubmit={(e) => { e.preventDefault(); signInOrUp(authMode); }}>
+                <div className="field"><label>Email {authMode === 'up' ? 'đăng ký' : 'đăng nhập'}</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="ban@example.com" autoComplete="email" required /></div>
+                <PasswordField label="Mật khẩu" value={authPassword} onChange={setAuthPassword} autoComplete={authMode === 'up' ? 'new-password' : 'current-password'} />
+                {authMode === 'up' ? <PasswordField label="Nhập lại mật khẩu" value={authConfirmPassword} onChange={setAuthConfirmPassword} autoComplete="new-password" /> : null}
+                <button type="submit" className="btn" style={{ width: '100%', marginBottom: 10 }} disabled={authBusy}>{authBusy ? 'Đang xử lý…' : authMode === 'up' ? 'Tạo tài khoản và gửi email xác nhận' : 'Đăng nhập'}</button>
+              </form>
+              {authMode === 'up' ? <button type="button" className="btn btn-ghost" style={{ width: '100%', marginBottom: 14 }} disabled={authBusy} onClick={resendConfirmation}>Gửi lại email xác nhận</button> : null}
             </> : null}
             {authUser ? <button type="button" className="btn btn-ghost" style={{ width: '100%', marginBottom: 14 }} onClick={signOut}>Đăng xuất</button> : null}
             <div className="field"><label>Tên người nhận *</label><input value={profile.customerName} onChange={(e) => setProfile({ ...profile, customerName: e.target.value })} placeholder="VD: Nguyễn Văn Anh" autoComplete="name" /></div>
