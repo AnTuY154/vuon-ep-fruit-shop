@@ -322,6 +322,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [shippingLoading, setShippingLoading] = useState(false);
   const [shippingError, setShippingError] = useState('');
   const [lastCustomerName, setLastCustomerName] = useState('');
+  const [orderHistory, setOrderHistory] = useState<any[]>([]);
 
   useEffect(() => {
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
@@ -329,6 +330,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     try { const savedLang = localStorage.getItem('goc-qua-lang'); if (savedLang === 'en' || savedLang === 'vi') { setLang(savedLang); document.documentElement.lang = savedLang; } } catch {}
     try { setCart(JSON.parse(localStorage.getItem('ve-cart') || '{}')); } catch {}
     try { setLastCustomerName(localStorage.getItem('goc-qua-last-customer-name') || ''); } catch {}
+    try { const h=JSON.parse(localStorage.getItem('goc-qua-order-history:v1')||'[]'); if(Array.isArray(h)) setOrderHistory(h); } catch {}
     try {
       const savedProfile = JSON.parse(localStorage.getItem('goc-qua-profile:v1') || 'null');
       if (savedProfile) {
@@ -359,6 +361,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           setForm((current) => ({ ...current, ...nextProfile }));
           localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
         }
+        const { data: ownOrders } = await supabase.from('orders').select('id,created_at,delivery_date,items,total,payment_method,payment_status,status').eq('customer_id', data.user.id).order('created_at',{ascending:false}).limit(50);
+        if (alive && ownOrders) setOrderHistory((local)=>{const map=new Map<string,any>(); [...ownOrders,...local].forEach((o:any)=>{if(o?.id&&!map.has(o.id))map.set(o.id,o)}); return [...map.values()].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));});
       }
     };
     loadUser();
@@ -665,6 +669,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
       localStorage.setItem('goc-qua-last-customer-name', nextProfile.customerName);
       setLastCustomerName(nextProfile.customerName);
+      const historyItem={id:d.order.id,created_at:new Date().toISOString(),delivery_date:d.order.deliveryDate,items:d.order.items||[],total:d.order.total,payment_method:d.order.paymentMethod,payment_status:d.order.paymentStatus||'Chưa thanh toán',status:d.order.status||'Mới'};
+      setOrderHistory((old)=>{const next=[historyItem,...old.filter((o:any)=>o.id!==historyItem.id)].slice(0,50); localStorage.setItem('goc-qua-order-history:v1',JSON.stringify(next)); return next;});
       setProfile(nextProfile);
       setQrSaveMsg(''); setZaloMsg('');
       setNowMs(Date.now());
@@ -891,6 +897,14 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               <button type="button" className="btn" style={{ width: '100%', marginTop: 10 }} onClick={saveProfile}>{t.saveProfile}</button>
               <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={signOut}>{t.signOut}</button>
             </> : null}
+            <div style={{marginTop:18}}>
+              <h3 className="serif" style={{margin:'0 0 8px'}}>{lang==='en'?'Your order history':'Lịch sử mua hàng của bạn'}</h3>
+              {orderHistory.length===0 ? <p className="meta">{lang==='en'?'No orders yet.':'Bạn chưa có đơn hàng nào.'}</p> : orderHistory.map((o:any)=><div key={o.id} style={{border:'1px solid var(--line)',borderRadius:12,padding:12,marginBottom:10,background:'#fffdf7'}}>
+                <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><b>{o.id}</b><b>{formatVND(Number(o.total||0))}</b></div>
+                <p className="meta" style={{margin:'4px 0'}}>{o.created_at?new Date(o.created_at).toLocaleDateString(lang==='en'?'en-GB':'vi-VN'):''}{o.delivery_date?` · ${lang==='en'?'Delivery':'Giao'} ${o.delivery_date}`:''} · {o.status||''} · {o.payment_status||''}</p>
+                <p className="meta" style={{margin:0}}>{(o.items||[]).map((i:any)=>`${productName(i.name||'')} × ${formatQty(Number(i.qty||0))} ${unitLabel(i.unit||'')}`).join(', ')}</p>
+              </div>)}
+            </div>
             {profileMsg ? <p className="meta" role="status" aria-live="polite" style={{ color: '#2e7d32', fontWeight: 700 }}>{profileMsg}</p> : null}
           </div>
         </div>
