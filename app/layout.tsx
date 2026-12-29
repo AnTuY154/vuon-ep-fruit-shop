@@ -4,9 +4,9 @@ import './globals.css';
 import { SHOP_INFO } from '@/lib/shop-info';
 
 // Sang trọng: serif Playfair cho tiêu đề. Gần gũi: Be Vietnam Pro — chữ Việt rõ, ấm, dễ đọc.
-const display = Playfair_Display({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-display' });
+const display = Playfair_Display({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700', '800'], style: ['normal', 'italic'], variable: '--font-display' });
 const script = Dancing_Script({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700'], variable: '--font-script' });
-const body = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-body' });
+const body = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-body' });
 
 const SITE_URL = 'https://vuon-ep-fruit-shop-git-main-tuan4.vercel.app';
 const SITE_NAME = 'Góc Quả';
