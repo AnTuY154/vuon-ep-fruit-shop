@@ -46,7 +46,7 @@ const TEXT = {
     passwordPlaceholder:'Tối thiểu 8 ký tự', hide:'Ẩn', show:'Hiện', password:'Mật khẩu',
     account:'Mở tài khoản của bạn', cart:'Mở giỏ hàng', seasonalFruit:'Trái cây tươi theo mùa',
     searchPlaceholder:'Tìm xoài, cam, dưa hấu…', searchFruit:'Tìm trái cây', thanksLabel:'Lời cảm ơn',
-    thanks1:'Cảm ơn khách quen —', thanks2:'cảm ơn bạn đã ủng hộ vườn nhà em!',
+    thanks1:(name:string)=>name?`Cảm ơn ${name}`:'Cảm ơn quý khách', thanks2:'Cảm ơn bạn đã luôn ủng hộ cửa hàng nhà em!',
     tagline:'Nhà vườn gia đình • Trái cây tươi mỗi ngày • Giao theo ngày bạn chọn',
     loading:'Đang tải trái cây…', noResults:'Không tìm thấy mặt hàng nào khớp. Thử từ khóa khác nhé.',
     viewDetail:(n:string)=>`Xem chi tiết ${n}`, weighConfirm:'Cân & xác nhận', fixedPerPiece:'Giá cố định/quả',
@@ -137,7 +137,7 @@ const TEXT = {
     passwordPlaceholder:'At least 8 characters', hide:'Hide', show:'Show', password:'Password',
     account:'Open your account', cart:'Open cart', seasonalFruit:'Fresh seasonal fruit',
     searchPlaceholder:'Search mango, orange, watermelon…', searchFruit:'Search fruit', thanksLabel:'Thank-you note',
-    thanks1:'Thank you, dear customers —', thanks2:'thank you for supporting our family orchard!',
+    thanks1:(name:string)=>name?`Thank you, ${name}`:'Thank you, dear customer', thanks2:'Thank you for always supporting our family shop!',
     tagline:'Family orchard • Fresh fruit every day • Delivery on your chosen date',
     loading:'Loading fruit…', noResults:'No matching items found. Please try another keyword.',
     viewDetail:(n:string)=>`View details for ${n}`, weighConfirm:'Weigh & confirm', fixedPerPiece:'Fixed price per piece',
@@ -321,12 +321,14 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   } | null>(null);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [shippingError, setShippingError] = useState('');
+  const [lastCustomerName, setLastCustomerName] = useState('');
 
   useEffect(() => {
     fetch('/api/products').then((r) => r.json()).then((d) => { setProducts(d.products || []); setLoading(false); })
       .catch(() => setLoading(false));
     try { const savedLang = localStorage.getItem('goc-qua-lang'); if (savedLang === 'en' || savedLang === 'vi') { setLang(savedLang); document.documentElement.lang = savedLang; } } catch {}
     try { setCart(JSON.parse(localStorage.getItem('ve-cart') || '{}')); } catch {}
+    try { setLastCustomerName(localStorage.getItem('goc-qua-last-customer-name') || ''); } catch {}
     try {
       const savedProfile = JSON.parse(localStorage.getItem('goc-qua-profile:v1') || 'null');
       if (savedProfile) {
@@ -661,6 +663,8 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       });
       const nextProfile = { customerName: form.customerName.trim(), phone: form.phone.trim(), address: form.address.trim() };
       localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
+      localStorage.setItem('goc-qua-last-customer-name', nextProfile.customerName);
+      setLastCustomerName(nextProfile.customerName);
       setProfile(nextProfile);
       setQrSaveMsg(''); setZaloMsg('');
       setNowMs(Date.now());
@@ -727,7 +731,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchFruit} />
         </div>
-        <aside className="note" aria-label={t.thanksLabel}><p>{t.thanks1}<br />{t.thanks2}</p></aside>
+        <aside className="note" aria-label={t.thanksLabel}><p>{t.thanks1(lastCustomerName)}<br />{t.thanks2}</p></aside>
         <p className="tagline">{t.tagline}</p>
         {loading ? <p>{t.loading}</p> : filtered.length === 0 ? <p>{t.noResults}</p> : (
           <div className="grid" id="san-pham">{filtered.map((p) => {
