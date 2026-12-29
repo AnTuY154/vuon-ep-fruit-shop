@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { createOrder, getOrders, getProducts, nextOrderId, updateOrder } from '@/lib/store';
 import type { Order, OrderItem, Product } from '@/lib/types';
 import { requireAdmin } from '@/lib/admin-auth';
-import { generatePaymentCode, paymentExpiryIso, paymentInfoForOrder, sepayConfig } from '@/lib/sepay';
 import { quoteShipping } from '@/lib/shipping';
 import { userIdFromBearer } from '@/lib/supabase/server';
 import { sendNewOrderPush } from '@/lib/push';
@@ -15,9 +14,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const body = await req.json();
-  const { customerName, phone, address, deliveryDate, items, paymentMethod, note } = body as {
+  const { customerName, phone, address, deliveryDate, items, note } = body as {
     customerName?: string; phone?: string; address?: string; deliveryDate?: string;
-    items?: { id: string; qty: number; unit?: string }[]; paymentMethod?: string; note?: string;
+    items?: { id: string; qty: number; unit?: string }[]; note?: string;
   };
 
   // Validate các trường bắt buộc.
@@ -26,30 +25,9 @@ export async function POST(req: Request) {
   if (!address?.trim()) return NextResponse.json({ ok: false, error: 'Vui lòng nhập địa chỉ giao hàng.' }, { status: 400 });
   if (!deliveryDate) return NextResponse.json({ ok: false, error: 'Vui lòng chọn ngày giao hàng.' }, { status: 400 });
   if (!items?.length) return NextResponse.json({ ok: false, error: 'Giỏ hàng đang trống.' }, { status: 400 });
-  const method = (paymentMethod || 'COD') as Order['paymentMethod'];
-  if (!['COD', 'Chuyển khoản', 'SePay QR'].includes(method)) {
-    return NextResponse.json({ ok: false, error: 'Phương thức thanh toán không hợp lệ.' }, { status: 400 });
-  }
+  // Không thanh toán QR trực tuyến: mọi đơn web đều COD, shop liên hệ xác nhận trước khi giao.
+  const method = 'COD' as Order['paymentMethod'];
   const products = await getProducts();
-  if (method === 'SePay QR' && items.some((x) => {
-    const p = products.find((product) => product.id === x.id);
-    return (x.unit || '').trim() === 'quả' && p && !p.pricePerFruit;
-  })) {
-    return NextResponse.json(
-      { ok: false, error: 'Đơn có phần mua theo quả chưa có giá cố định, cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
-      { status: 400 },
-    );
-  }
-  if (method === 'SePay QR') {
-    const cfg = sepayConfig();
-    if (!cfg.qrConfigured || !cfg.webhookConfigured) {
-      return NextResponse.json(
-        { ok: false, error: 'Thanh toán SePay QR đang được cấu hình. Bạn chọn COD hoặc liên hệ shop nhé.' },
-        { status: 503 },
-      );
-    }
-  }
-
   const orderItems: OrderItem[] = [];
   for (const it of items) {
     if (!Number.isFinite(it.qty) || it.qty <= 0) {
@@ -84,12 +62,6 @@ export async function POST(req: Request) {
   const regularSubtotal = regularItems.reduce((s, x) => s + x.total, 0);
   const fruitEstimatedTotal = fruitItems.reduce((s, x) => s + x.total, 0);
   const requiresWeightConfirmation = fruitItems.length > 0;
-  if (requiresWeightConfirmation && method === 'SePay QR') {
-    return NextResponse.json(
-      { ok: false, error: 'Đơn có phần mua theo quả chưa có giá cố định, cần shop cân và xác nhận tiền cuối trước. Bạn chọn COD/chuyển khoản sau xác nhận, hoặc gọi/Zalo shop 0398 431 529 nhé.' },
-      { status: 400 },
-    );
-  }
   const subtotal = orderItems.reduce((s, x) => s + x.total, 0);
   // Phí ship tính phía server theo địa chỉ khách nhập: miễn phí 5km đầu,
   // ngoài 5km tính 5.000đ/km vượt. Không tin phí ship client gửi lên.
@@ -100,7 +72,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: (err as Error).message }, { status: 400 });
   }
   const shippingFee = shipping.shippingFee;
-  const existingOrders = await getOrders().catch(() => []);
   const createdAt = new Date();
   const order: Order = {
     id: nextOrderId(),
@@ -120,14 +91,8 @@ export async function POST(req: Request) {
     shippingMatchedAddress: shipping.matchedAddress,
     total: subtotal + shippingFee,
     paymentMethod: method,
-    // Đơn mới luôn là 'Chưa thanh toán' — kể cả Chuyển khoản / SePay QR.
-    // Chỉ webhook SePay đã xác thực HMAC + khớp mã/số tiền, hoặc admin xác nhận
-    // tay, mới đổi sang 'Đã thanh toán'.
+    // Đơn mới luôn là 'Chưa thanh toán'; admin xác nhận tay khi đã thu tiền.
     paymentStatus: 'Chưa thanh toán',
-    paymentCode: method === 'SePay QR'
-      ? generatePaymentCode(existingOrders.map((o) => o.paymentCode || '').filter(Boolean))
-      : undefined,
-    paymentExpiresAt: method === 'SePay QR' ? paymentExpiryIso(createdAt) : undefined,
     status: 'Mới',
     note: [
       (note || '').trim(),
@@ -150,7 +115,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: `Không ghi được đơn vào database: ${message}` }, { status: 502 });
   }
   const push = await sendNewOrderPush(order).catch(() => ({ sent: 0, skipped: false }));
-  return NextResponse.json({ ok: true, order, database: { ok: true, message: 'Đã ghi đơn vào database.' }, push, payment: paymentInfoForOrder(order) }, { status: 201 });
+  return NextResponse.json({ ok: true, order, database: { ok: true, message: 'Đã ghi đơn vào database.' }, push }, { status: 201 });
 }
 
 export async function PATCH(req: Request) {

@@ -3,7 +3,7 @@ import { SHOP_INFO } from '@/lib/shop-info';
 
 export const metadata: Metadata = {
   title: 'Chính sách và điều kiện giao dịch | Góc Quả',
-  description: 'Thông tin chủ shop, bảo mật, giá, xác nhận đơn qua Zalo, giao hàng, đổi trả và giải quyết khiếu nại của Góc Quả.',
+  description: 'Thông tin chủ shop, bảo mật, giá, đặt hàng, giao hàng, đổi trả và giải quyết khiếu nại của Góc Quả.',
 };
 
 const sections = [
@@ -22,7 +22,7 @@ export default function PolicyPage() {
     <main className="container policy-page">
       <a className="policy-back" href="/">← Về Góc Quả</a>
       <h1 className="serif">Chính sách và điều kiện giao dịch</h1>
-      <p className="policy-intro">Trang này công khai thông tin để khách kiểm tra trước khi gửi đơn qua Zalo. Khách gom đơn trên website rồi gửi tin nhắn soạn sẵn qua Zalo; đơn được xác nhận khi shop phản hồi trên Zalo.</p>
+      <p className="policy-intro">Trang này công khai thông tin để khách kiểm tra trước khi đặt hàng. Đơn đặt trên website được lưu vào hệ thống của shop; shop liên hệ xác nhận trước khi giao.</p>
       <nav className="policy-nav" aria-label="Mục chính sách">
         {sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
       </nav>
@@ -47,44 +47,44 @@ export default function PolicyPage() {
 
       <section id="quyen-nghia-vu" className="policy-card">
         <h2>3. Quyền và nghĩa vụ các bên</h2>
-        <p><b>Góc Quả</b> có trách nhiệm công khai giá, thông tin hàng hóa, phí giao hàng, cách xác nhận đơn qua Zalo; xác nhận đơn; giao đúng hàng đã xác nhận; hỗ trợ đổi trả, hoàn tiền và khiếu nại theo chính sách này.</p>
-        <p><b>Khách hàng</b> có trách nhiệm cung cấp thông tin liên hệ và địa chỉ chính xác, kiểm tra giỏ hàng/tổng tiền trước khi xác nhận, gửi tin nhắn đơn hàng qua Zalo, chờ shop xác nhận giá cuối/cách thanh toán và kiểm tra hàng khi nhận.</p>
+        <p><b>Góc Quả</b> có trách nhiệm công khai giá, thông tin hàng hóa, phí giao hàng, cách đặt hàng và xác nhận đơn; liên hệ xác nhận đơn; giao đúng hàng đã xác nhận; hỗ trợ đổi trả, hoàn tiền và khiếu nại theo chính sách này.</p>
+        <p><b>Khách hàng</b> có trách nhiệm cung cấp thông tin liên hệ và địa chỉ chính xác, kiểm tra giỏ hàng/tổng tiền trước khi đặt hàng, chờ shop liên hệ xác nhận giá cuối/cách thanh toán và kiểm tra hàng khi nhận.</p>
         <p>Với mặt hàng bán theo quả chưa có giá cố định, website tách phần này khỏi phần giá đã chốt. Shop cân hàng thật và liên hệ xác nhận tiền cuối trước khi giao/thu tiền phần theo quả.</p>
       </section>
 
       <section id="gia" className="policy-card">
         <h2>4. Chính sách giá</h2>
-        <p>Giá hiển thị trên website là giá bán của từng mặt hàng theo đơn vị ghi kèm. Phí giao hàng được tính riêng theo địa chỉ và hiển thị trước khi khách gửi đơn qua Zalo. Tổng dự kiến được thể hiện khi gom đơn và trong tin nhắn gửi Zalo; tổng cuối cùng do shop xác nhận qua Zalo, đặc biệt với phần mua theo quả chưa có giá cố định cần cân lại.</p>
+        <p>Giá hiển thị trên website là giá bán của từng mặt hàng theo đơn vị ghi kèm. Phí giao hàng được tính riêng theo địa chỉ và hiển thị trước khi khách đặt hàng. Tổng dự kiến được thể hiện khi đặt hàng; tổng cuối cùng do shop liên hệ xác nhận, đặc biệt với phần mua theo quả chưa có giá cố định cần cân lại.</p>
         <p>Thuế và các khoản phí khác, nếu phát sinh ngoài giá hàng và phí giao hàng đã hiển thị, sẽ được shop thông báo và chỉ thu khi khách đồng ý trước khi giao hàng.</p>
       </section>
 
       <section id="thanh-toan" className="policy-card">
         <h2>5. Xác nhận đơn, thanh toán và hoàn tiền</h2>
         <ul>
-          <li><b>Website không nhận thanh toán trực tuyến</b> và không tạo mã QR thanh toán.</li>
-          <li>Khách gom giỏ hàng, điền thông tin giao hàng trên website, bấm <b>Gửi đơn qua Zalo</b>, dán tin nhắn soạn sẵn vào Zalo và gửi cho shop.</li>
-          <li>Đơn chỉ được xác nhận khi shop phản hồi trên Zalo, gồm tình trạng hàng, giá cuối, phí giao hàng và cách thanh toán trước khi giao.</li>
+          <li><b>Website không thanh toán QR trực tuyến</b> và không tạo mã QR thanh toán.</li>
+          <li>Khách chọn hàng, điền thông tin giao hàng và bấm <b>Đặt hàng</b> trên website; đơn được lưu vào hệ thống quản lý của shop.</li>
+          <li>Shop liên hệ xác nhận tình trạng hàng, giá cuối, phí giao hàng và thời gian giao trước khi giao. Khách thanh toán khi nhận hàng hoặc theo xác nhận của shop.</li>
         </ul>
         <p>{SHOP_INFO.paymentSupport}</p>
-        <p>Trường hợp đơn đã thanh toán nhưng bị hủy hợp lệ, giao thiếu hoặc thuộc diện đổi trả/hoàn tiền, shop xác nhận số tiền hoàn và hoàn theo phương thức hai bên thống nhất qua Zalo. Thời hạn hoàn tiền cụ thể được shop thông báo khi xác nhận trường hợp hoàn.</p>
+        <p>Trường hợp đơn đã thanh toán nhưng bị hủy hợp lệ, giao thiếu hoặc thuộc diện đổi trả/hoàn tiền, shop xác nhận số tiền hoàn và hoàn theo phương thức hai bên thống nhất. Thời hạn hoàn tiền cụ thể được shop thông báo khi xác nhận trường hợp hoàn.</p>
       </section>
 
       <section id="giao-hang" className="policy-card">
         <h2>6. Giao hàng</h2>
         <p>{SHOP_INFO.shippingPolicy} Phí giao hàng ngoài 5km được làm tròn lên theo từng km vượt quá và hiển thị trước khi khách xác nhận đơn.</p>
-        <p>Khách chọn ngày giao mong muốn khi gom đơn và gửi qua Zalo. Shop liên hệ xác nhận nếu cần làm rõ địa chỉ, thời gian giao, tình trạng hàng hoặc phần mua theo quả cần cân/xác nhận tiền cuối.</p>
+        <p>Khách chọn ngày giao mong muốn khi đặt hàng trên website. Shop liên hệ xác nhận nếu cần làm rõ địa chỉ, thời gian giao, tình trạng hàng hoặc phần mua theo quả cần cân/xác nhận tiền cuối.</p>
         <p>Khu vực giao tối đa, khung giờ giao, giờ chốt đơn, đơn tối thiểu và thời gian giao dự kiến đang được shop hoàn thiện trước khi chính thức vận hành bán hàng trực tuyến.</p>
       </section>
 
       <section id="doi-tra" className="policy-card">
         <h2>7. Đổi trả</h2>
         <p>{SHOP_INFO.returnPolicy}</p>
-        <p>Khách nên kiểm tra hàng khi nhận và liên hệ shop ngay qua điện thoại/Zalo <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a>, gửi nội dung đơn đã xác nhận qua Zalo cùng hình ảnh tình trạng hàng để shop kiểm tra và hướng dẫn đổi hàng hoặc hoàn tiền nếu thuộc diện áp dụng.</p>
+        <p>Khách nên kiểm tra hàng khi nhận và liên hệ shop ngay qua điện thoại/Zalo <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a>, gửi mã đơn cùng hình ảnh tình trạng hàng để shop kiểm tra và hướng dẫn đổi hàng hoặc hoàn tiền nếu thuộc diện áp dụng.</p>
       </section>
 
       <section id="khieu-nai" className="policy-card">
         <h2>8. Tiếp nhận và giải quyết khiếu nại</h2>
-        <p>Khách gửi phản ánh/khiếu nại qua điện thoại hoặc Zalo <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a>, kèm nội dung đơn đã gửi/xác nhận qua Zalo và nội dung cần xử lý.</p>
+        <p>Khách gửi phản ánh/khiếu nại qua điện thoại hoặc Zalo <a href={SHOP_INFO.phoneHref}>{SHOP_INFO.phoneDisplay}</a>, kèm mã đơn và nội dung cần xử lý.</p>
         <p>Shop tiếp nhận, kiểm tra đơn hàng/giao dịch, liên hệ lại để làm rõ nếu cần và thông báo phương án xử lý. Thời hạn phản hồi và giải quyết cụ thể đang được shop hoàn thiện trước khi chính thức vận hành bán hàng trực tuyến.</p>
       </section>
     </main>

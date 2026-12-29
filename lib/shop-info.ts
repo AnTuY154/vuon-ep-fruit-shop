@@ -7,7 +7,7 @@ export const SHOP_INFO = {
   openingHours: '6:00–20:00',
   returnPolicy: '1 đổi 1 nếu hàng hỏng/dập khi nhận hàng (không áp dụng nếu không phải lỗi do vận chuyển).',
   shippingPolicy: 'Miễn phí giao hàng trong bán kính 5km từ shop. Ngoài 5km, phí giao là 5.000đ cho mỗi km vượt quá.',
-  paymentSupport: 'Website không nhận thanh toán trực tuyến. Shop xác nhận đơn, giá cuối và cách thanh toán qua Zalo 0398 431 529 trước khi giao.',
+  paymentSupport: 'Website không thanh toán QR trực tuyến. Đơn đặt trên web được lưu vào hệ thống; shop liên hệ xác nhận đơn và giá cuối trước khi giao, thanh toán khi nhận hàng hoặc theo xác nhận của shop.',
   latitude: 21.0090813,
   longitude: 105.8465086,
 } as const;

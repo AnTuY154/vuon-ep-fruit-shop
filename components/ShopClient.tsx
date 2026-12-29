@@ -68,7 +68,7 @@ const TEXT = {
     fruitNoFixedBody:'Shop sẽ cân quả thật và gọi/Zalo xác nhận tiền cuối trước khi giao. Cần hỏi nhanh, bạn gọi ',
     or:' hoặc ', fixedNoSplit:'Giá cố định theo quả — đơn không tách phần này.', waitingWeigh:'Chờ cân/xác nhận',
     yourAccount:'Tài khoản của bạn', signedIn:(e:string)=>`Đã đăng nhập ${e}.`,
-    accountIntro:'Đăng nhập hoặc tạo tài khoản để gửi đơn qua Zalo nhanh hơn.', accountPaused:'Tính năng tài khoản đang tạm ngưng.',
+    accountIntro:'Đăng nhập hoặc tạo tài khoản để đặt hàng nhanh hơn.', accountPaused:'Tính năng tài khoản đang tạm ngưng.',
     authTabs:'Đăng nhập hoặc tạo tài khoản', signIn:'Đăng nhập', createAccount:'Tạo tài khoản',
     emailRegister:'Email đăng ký', emailLogin:'Email đăng nhập', confirmPassword:'Nhập lại mật khẩu',
     recipient:'Tên người nhận *', phone:'Số điện thoại *', deliveryAddress:'Địa chỉ giao hàng *',
@@ -81,8 +81,8 @@ const TEXT = {
     decreaseShort:(n:string)=>`Giảm ${n}`, increaseShort:(n:string)=>`Tăng ${n}`,
     enterKg:(n:string)=>`Nhập số kg ${n}, có thể nhập lẻ như 2,5`, waitingConfirm:'Chờ xác nhận', subtotal:'Tạm tính',
     shippingFee:'Phí ship', byAddress:'Tính theo địa chỉ',
-    shippingHint:' Nhập địa chỉ ở bước gom đơn để xem phí ship và tổng dự kiến.', checkout:'Tiếp tục gửi đơn →', continueShopping:'Tiếp tục mua',
-    deliveryInfo:'Thông tin giao hàng', requiredNote:'Các mục * là bắt buộc. Website không thanh toán trực tuyến: bạn gom đơn tại đây, rồi gửi tin nhắn soạn sẵn qua Zalo để shop xác nhận.',
+    shippingHint:' Nhập địa chỉ ở bước đặt hàng để xem phí ship và tổng dự kiến.', checkout:'Tiếp tục đặt hàng →', continueShopping:'Tiếp tục mua',
+    deliveryInfo:'Thông tin giao hàng', requiredNote:'Các mục * là bắt buộc. Đơn được lưu vào hệ thống của shop; website không thanh toán QR trực tuyến, shop sẽ liên hệ xác nhận trước khi giao.',
     orderSummary:'Tóm tắt đơn hàng', fixedGoods:'Tiền hàng đã chốt', fruitNeedWeigh:'Theo quả — cần cân & xác nhận',
     noFixedPrice:'chưa có giá cố định', fruitSection:'Phần theo quả', shopWeighConfirm:'Shop cân & xác nhận',
     fruitCheckoutNote:'Shop sẽ cân quả thật và gọi/Zalo xác nhận tiền cuối trước khi giao/thu phần theo quả. Cần liên hệ shop: ',
@@ -91,16 +91,13 @@ const TEXT = {
     noteOptional:'Ghi chú (không bắt buộc)', notePlaceholder:'VD: Giao buổi chiều, gọi trước 30 phút…',
     items:(n:number)=>`Gồm ${n} món`, ship:'Ship', calculatedByAddress:'tính theo địa chỉ', returnsLabel:'Đổi trả:',
     consent1:'Tôi đã xem giỏ hàng, tổng tiền và đồng ý với ', consentLink:'chính sách giá, xác nhận đơn, giao hàng, đổi trả và bảo mật',
-    consent2:' của Góc Quả.', sendingOrder:'Đang soạn tin nhắn…', calculatingShip:'Đang tính phí ship…', enterAddressShip:'Nhập địa chỉ để tính ship',
-    confirmOrder:'Gửi đơn qua Zalo', fixedPlusShipPrefix:'đã chốt + ship ', backToCart:'Quay lại giỏ', orderSuccess:'Đã soạn đơn gửi Zalo', yourOrderCode:'Mã tham chiếu trên máy này:',
-    fixedPlusShipLabel:'Phần đã chốt + ship', totalAmount:'Tổng tiền', callConfirm:'Đơn chỉ được xác nhận sau khi bạn dán và gửi tin nhắn trong Zalo, rồi shop phản hồi xác nhận đơn và giá cuối.',
-    zaloTitle:'Tin nhắn gửi Zalo cho shop',
-    zaloNote:'Website đã soạn sẵn tin nhắn. Zalo không cho web tự điền sẵn chữ vào ô chat, nên tin nhắn được sao chép và Zalo được mở: bạn chỉ cần dán vào ô chat rồi bấm gửi. Nếu chưa sao chép được, hãy sao chép thủ công từ ô bên dưới.',
-    zaloAria:'Tin nhắn soạn sẵn gửi Zalo cho shop', copyOpenZalo:'Sao chép & mở Zalo', copyOnly:'Chỉ sao chép tin nhắn',
+    consent2:' của Góc Quả.', sendingOrder:'Đang đặt hàng…', calculatingShip:'Đang tính phí ship…', enterAddressShip:'Nhập địa chỉ để tính ship',
+    confirmOrder:'Đặt hàng', fixedPlusShipPrefix:'đã chốt + ship ', backToCart:'Quay lại giỏ', orderSuccess:'Đặt hàng thành công', yourOrderCode:'Mã đơn:',
+    fixedPlusShipLabel:'Phần đã chốt + ship', totalAmount:'Tổng tiền', callConfirm:'Đơn đã được lưu vào hệ thống. Shop sẽ liên hệ xác nhận tình trạng hàng, giá cuối và thời gian giao trước khi giao.',
     continueShoppingFull:'Tiếp tục mua sắm',
     profileInvalid:'Bạn nhập đủ tên, số điện thoại 10 số bắt đầu bằng 0 và địa chỉ giao hàng nhé.',
     profileSaveError:'Chưa lưu được hồ sơ. Bạn thử lại sau nhé.', profileSaved:'Đã lưu hồ sơ.',
-    accountPausedOrder:'Tính năng tài khoản đang tạm ngưng. Bạn vẫn gom đơn và gửi qua Zalo bình thường nhé.',
+    accountPausedOrder:'Tính năng tài khoản đang tạm ngưng. Bạn vẫn đặt hàng bình thường nhé.',
     emailPasswordInvalid:'Bạn nhập email và mật khẩu tối thiểu 8 ký tự nhé.', passwordMismatch:'Mật khẩu nhập lại chưa khớp. Bạn kiểm tra lại nhé.',
     signupProfileInvalid:'Bạn nhập đủ tên người nhận, số điện thoại 10 số bắt đầu bằng 0 và địa chỉ giao hàng nhé.',
     alreadyRegistered:'Email này đã có tài khoản nên hệ thống không gửi email tạo mới. Bạn đăng nhập, hoặc bấm “Gửi lại email xác nhận” nếu chưa xác nhận.',
@@ -110,16 +107,13 @@ const TEXT = {
     resendSent:'Đã yêu cầu gửi lại email xác nhận. Bạn kiểm tra hộp thư đến và mục Spam/Quảng cáo nhé.',
     resendError:(e:string)=>`Chưa gửi lại được email xác nhận: ${e}`, signedOut:'Đã đăng xuất.',
     shippingCalcError:'Chưa tính được phí ship.',
-    orderFailed:'Chưa soạn được tin nhắn gửi Zalo.',
+    orderFailed:'Chưa đặt được đơn. Bạn thử lại nhé.',
     shippingPolicy:'Miễn phí giao hàng trong bán kính 5km từ shop. Ngoài 5km, phí giao là 5.000đ cho mỗi km vượt quá.',
     returnPolicy:'1 đổi 1 nếu hàng hỏng/dập khi nhận hàng (không áp dụng nếu không phải lỗi do vận chuyển).',
-    paymentSupport:'Website không nhận thanh toán trực tuyến. Shop xác nhận đơn, giá cuối và cách thanh toán qua Zalo trước khi giao.',
+    paymentSupport:'Website không thanh toán QR trực tuyến. Shop liên hệ xác nhận đơn và giá cuối trước khi giao; thanh toán khi nhận hàng hoặc theo xác nhận của shop.',
     distanceCalc:'Đang tính khoảng cách và phí ship…',
     distanceEstimate:(d:string,a:string,fee:string)=>`Khoảng cách ước tính ${d}km từ ${a} — ${fee}`,
     freeShipping:'miễn phí ship.', shippingFeeIs:(v:string)=>`phí ship ${v}.`,
-    copiedOpenZalo:'Đã sao chép tin nhắn. Zalo đang mở — bạn dán tin nhắn vào ô chat rồi gửi nhé.',
-    copied:'Đã sao chép tin nhắn. Bạn mở Zalo, dán vào ô chat rồi gửi cho shop nhé.',
-    copyFailed:'Chưa sao chép tự động được. Bạn bấm giữ/chọn toàn bộ tin nhắn phía trên để sao chép, rồi dán sang Zalo nhé.',
     language:'Ngôn ngữ / Language',
   },
   en: {
@@ -148,7 +142,7 @@ const TEXT = {
     fruitNoFixedBody:'We will weigh the actual fruit and call or message you on Zalo to confirm the final price before delivery. For a quick answer, call ',
     or:' or ', fixedNoSplit:'Fixed price per piece — this part is not split from the order.', waitingWeigh:'Awaiting weighing/confirmation',
     yourAccount:'Your account', signedIn:(e:string)=>`Signed in as ${e}.`,
-    accountIntro:'Sign in or create an account to send your order via Zalo faster.', accountPaused:'Account features are temporarily unavailable.',
+    accountIntro:'Sign in or create an account to order faster.', accountPaused:'Account features are temporarily unavailable.',
     authTabs:'Sign in or create an account', signIn:'Sign in', createAccount:'Create account',
     emailRegister:'Registration email', emailLogin:'Sign-in email', confirmPassword:'Confirm password',
     recipient:'Recipient name *', phone:'Phone number *', deliveryAddress:'Delivery address *',
@@ -161,8 +155,8 @@ const TEXT = {
     decreaseShort:(n:string)=>`Decrease ${n}`, increaseShort:(n:string)=>`Increase ${n}`,
     enterKg:(n:string)=>`Enter kilograms of ${n}; decimals such as 2.5 are allowed`, waitingConfirm:'Awaiting confirmation', subtotal:'Subtotal',
     shippingFee:'Shipping fee', byAddress:'Calculated from address',
-    shippingHint:' Enter your address when preparing your order to see shipping and the estimated total.', checkout:'Continue to send order →', continueShopping:'Continue shopping',
-    deliveryInfo:'Delivery information', requiredNote:'Fields marked * are required. This website does not take online payment: gather your order here, then send the prepared message via Zalo for confirmation.',
+    shippingHint:' Enter your address at checkout to see shipping and the estimated total.', checkout:'Continue to checkout →', continueShopping:'Continue shopping',
+    deliveryInfo:'Delivery information', requiredNote:'Fields marked * are required. Your order is saved in our system; this website does not take QR payment online, and we will contact you to confirm before delivery.',
     orderSummary:'Order summary', fixedGoods:'Fixed-price subtotal', fruitNeedWeigh:'By piece — weigh & confirm',
     noFixedPrice:'no fixed price yet', fruitSection:'By-piece items', shopWeighConfirm:'Weigh & confirm',
     fruitCheckoutNote:'We will weigh the actual fruit and call or message you on Zalo to confirm the final price before delivery or payment for the by-piece items. Contact us: ',
@@ -171,16 +165,13 @@ const TEXT = {
     noteOptional:'Note (optional)', notePlaceholder:'e.g. Deliver in the afternoon, call 30 minutes ahead…',
     items:(n:number)=>`${n} item(s)`, ship:'Shipping', calculatedByAddress:'calculated from address', returnsLabel:'Returns:',
     consent1:'I have reviewed my cart and total, and I agree to Góc Quả’s ', consentLink:'pricing, order confirmation, delivery, returns and privacy policies',
-    consent2:'.', sendingOrder:'Preparing message…', calculatingShip:'Calculating shipping…', enterAddressShip:'Enter address to calculate shipping',
-    confirmOrder:'Send order via Zalo', fixedPlusShipPrefix:'fixed items + shipping ', backToCart:'Back to cart', orderSuccess:'Order message prepared for Zalo', yourOrderCode:'Reference on this device:',
-    fixedPlusShipLabel:'Fixed items + shipping', totalAmount:'Total', callConfirm:'Your order is confirmed only after you paste and send the message in Zalo and we reply confirming the order and final price.',
-    zaloTitle:'Zalo message for the shop',
-    zaloNote:'Your message is prepared. Zalo does not let websites pre-fill the chat box, so the message is copied and Zalo opens: just paste it into the chat box and send. If copying failed, copy it manually from the box below.',
-    zaloAria:'Prepared Zalo message for the shop', copyOpenZalo:'Copy & open Zalo', copyOnly:'Copy message only',
+    consent2:'.', sendingOrder:'Placing order…', calculatingShip:'Calculating shipping…', enterAddressShip:'Enter address to calculate shipping',
+    confirmOrder:'Place order', fixedPlusShipPrefix:'fixed items + shipping ', backToCart:'Back to cart', orderSuccess:'Order placed successfully', yourOrderCode:'Order code:',
+    fixedPlusShipLabel:'Fixed items + shipping', totalAmount:'Total', callConfirm:'Your order has been saved in our system. We will contact you to confirm availability, the final price and delivery time before delivery.',
     continueShoppingFull:'Continue shopping',
     profileInvalid:'Please enter your name, a 10-digit phone number starting with 0, and your delivery address.',
     profileSaveError:'We could not save your profile. Please try again later.', profileSaved:'Profile saved.',
-    accountPausedOrder:'Account features are temporarily unavailable. You can still gather an order and send it via Zalo.',
+    accountPausedOrder:'Account features are temporarily unavailable. You can still place an order.',
     emailPasswordInvalid:'Please enter your email and a password of at least 8 characters.', passwordMismatch:'The passwords do not match. Please check again.',
     signupProfileInvalid:'Please enter the recipient name, a 10-digit phone number starting with 0, and the delivery address.',
     alreadyRegistered:'This email already has an account, so no new confirmation email was sent. Please sign in, or tap “Resend confirmation email” if it has not been confirmed.',
@@ -190,16 +181,13 @@ const TEXT = {
     resendSent:'We requested another confirmation email. Please check your inbox and Spam/Promotions.',
     resendError:(e:string)=>`Could not resend the confirmation email: ${e}`, signedOut:'Signed out.',
     shippingCalcError:'Could not calculate the shipping fee.',
-    orderFailed:'Could not prepare the Zalo message.',
+    orderFailed:'Could not place your order. Please try again.',
     shippingPolicy:'Free delivery within 5 km of the shop. Beyond 5 km, delivery costs 5,000 VND for each additional kilometre.',
     returnPolicy:'1-for-1 replacement if fruit is damaged or bruised on arrival (not applicable if the damage was not caused during delivery).',
-    paymentSupport:'This website does not accept online payment. We confirm your order, final price and payment method via Zalo before delivery.',
+    paymentSupport:'This website does not accept QR payment online. We will contact you to confirm your order and final price before delivery; pay on delivery or as confirmed by the shop.',
     distanceCalc:'Calculating distance and shipping fee…',
     distanceEstimate:(d:string,a:string,fee:string)=>`Estimated distance: ${d} km from ${a} — ${fee}`,
     freeShipping:'free shipping.', shippingFeeIs:(v:string)=>`shipping fee ${v}.`,
-    copiedOpenZalo:'Message copied. Zalo is opening — paste it into the chat box and send it.',
-    copied:'Message copied. Open Zalo, paste it into the chat box and send it to us.',
-    copyFailed:'Automatic copying failed. Please press and hold or select the full message above to copy it, then paste it into Zalo.',
     language:'Language / Ngôn ngữ',
   },
 } as const;
@@ -281,11 +269,10 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<{
-    id: string; total: number; message: string; copied: boolean;
+    id: string; total: number;
     items: { name: string; qty: number; unit: string; total: number; weigh?: boolean }[];
     shippingFee?: number;
   } | null>(null);
-  const [zaloMsg, setZaloMsg] = useState('');
   const [shippingQuote, setShippingQuote] = useState<{
     address: string; matchedAddress: string; distanceKm: number; shippingFee: number;
   } | null>(null);
@@ -561,39 +548,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
     flyToCart(p, qty, event.currentTarget.closest('.card') as HTMLElement | null);
   }
   function openDetail(p: Product) { setDetail(p); setDetailQty('1'); setDetailImg(0); setDetailImgFailed(false); setDetailUnit(chosenUnit(p)); }
-  function buildZaloMessage() {
-    const en = lang === 'en';
-    const shipText = ship === null ? (en ? 'to be calculated from address' : 'tính theo địa chỉ') : ship === 0 ? (en ? 'Free' : 'Miễn phí') : formatVND(ship);
-    const totalText = ship === null ? `${formatVND(subtotal)} + ${en ? 'shipping' : 'ship'}` : formatVND(subtotal + ship);
-    const lines = [
-      en ? 'Hello Góc Quả, I would like to order:' : 'Chào Góc Quả, mình muốn đặt đơn sau:',
-      '',
-      `${en ? 'Name' : 'Tên'}: ${form.customerName.trim()}`,
-      `${en ? 'Phone' : 'SĐT'}: ${form.phone.trim()}`,
-      `${en ? 'Delivery address' : 'Địa chỉ giao'}: ${form.address.trim()}`,
-      `${en ? 'Preferred delivery date' : 'Ngày giao mong muốn'}: ${form.deliveryDate}`,
-      '',
-      en ? 'Items:' : 'Mặt hàng:',
-      ...cartItems.map(({ p, qty, unit, price }) => unit === 'quả' && !price
-        ? `- ${productName(p.name)} × ${formatQty(qty)} ${unitLabel(unit)}: ${en ? 'weigh & confirm final price' : 'cân & xác nhận giá cuối'}`
-        : `- ${productName(p.name)} × ${formatQty(qty)} ${unitLabel(unit)} × ${formatVND(price)}/${unitLabel(unit)} = ${formatVND(price * qty)}`),
-      '',
-      `${en ? 'Subtotal (fixed-price items)' : 'Tạm tính phần giá đã chốt'}: ${formatVND(subtotal)}`,
-      `${en ? 'Shipping fee' : 'Phí ship'}: ${shipText}`,
-      `${hasFruitItems ? (en ? 'Estimated total before weighing by-piece items' : 'Tổng dự kiến trước khi cân phần theo quả') : (en ? 'Estimated total' : 'Tổng dự kiến')}: ${totalText}`,
-    ];
-    if (form.note.trim()) lines.push('', `${en ? 'Note' : 'Ghi chú'}: ${form.note.trim()}`);
-    lines.push('', en ? 'Please confirm availability, the final price and payment method before delivery. Thank you!' : 'Shop xác nhận giúp mình tình trạng hàng, giá cuối và cách thanh toán trước khi giao nhé. Cảm ơn shop!');
-    return lines.join('\n');
-  }
-  async function copyZaloMessage(openZalo = false, text = success?.message || buildZaloMessage()) {
-    if (!text) return false;
-    let copied = false;
-    try { await navigator.clipboard.writeText(text); copied = true; } catch {}
-    setZaloMsg(copied ? (openZalo ? t.copiedOpenZalo : t.copied) : t.copyFailed);
-    if (openZalo) window.open(SHOP_INFO.zaloHref, '_blank', 'noopener,noreferrer');
-    return copied;
-  }
   async function submitOrder(e: React.FormEvent) {
     e.preventDefault(); setError('');
     const en = lang === 'en';
@@ -603,22 +557,31 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
       return;
     }
     if (!quoteForAddress || ship === null) { setError(t.enterAddressShip); return; }
-    if (!policyAccepted) { setError(en ? 'Please agree to the shop policies before sending your order via Zalo.' : 'Bạn đồng ý với chính sách của shop trước khi gửi đơn qua Zalo nhé.'); return; }
+    if (!policyAccepted) { setError(en ? 'Please agree to the shop policies before placing your order.' : 'Bạn đồng ý với chính sách của shop trước khi đặt hàng nhé.'); return; }
     setSubmitting(true);
-    const message = buildZaloMessage();
-    const reference = `ZALO-${Date.now().toString(36).toUpperCase()}`;
-    const items = cartItems.map(({ p, qty, unit, price }) => ({ name: p.name, qty, unit, total: price * qty, weigh: unit === 'quả' && !price }));
-    const total = subtotal + ship;
-    const copied = await copyZaloMessage(true, message);
-    const nextProfile = { customerName: form.customerName.trim(), phone: form.phone.trim(), address: form.address.trim() };
-    localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
-    localStorage.setItem('goc-qua-last-customer-name', nextProfile.customerName);
-    setLastCustomerName(nextProfile.customerName);
-    const historyItem = { id: reference, created_at: new Date().toISOString(), delivery_date: form.deliveryDate, items, total, payment_method: 'Zalo', payment_status: 'Chưa xác nhận', status: 'Đã soạn gửi Zalo' };
-    setOrderHistory((old) => { const next = [historyItem, ...old.filter((o:any) => o.id !== reference)].slice(0, 50); localStorage.setItem('goc-qua-order-history:v1', JSON.stringify(next)); return next; });
-    setProfile(nextProfile);
-    setSuccess({ id: reference, total, message, copied, items, shippingFee: ship });
-    setCart({}); setCheckoutOpen(false); setCartOpen(false); setSubmitting(false);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const accessToken = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined;
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+        body: JSON.stringify({ ...form, paymentMethod: 'COD', items: cartItems.map((x) => ({ id: x.p.id, qty: x.qty, unit: x.unit })) }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.order) throw new Error(d.error || t.orderFailed);
+      const order = d.order;
+      const items = (order.items || []).map((i:any) => ({ name: i.name, qty: i.qty, unit: i.unit, total: i.total, weigh: i.unit === 'quả' && !i.price }));
+      const nextProfile = { customerName: form.customerName.trim(), phone: form.phone.trim(), address: form.address.trim() };
+      localStorage.setItem('goc-qua-profile:v1', JSON.stringify(nextProfile));
+      localStorage.setItem('goc-qua-last-customer-name', nextProfile.customerName);
+      setLastCustomerName(nextProfile.customerName);
+      const historyItem = { id: order.id, created_at: order.createdAt || new Date().toISOString(), delivery_date: order.deliveryDate, items: order.items || [], total: order.total, payment_method: order.paymentMethod || 'COD', payment_status: order.paymentStatus || 'Chưa thanh toán', status: order.status || 'Mới' };
+      setOrderHistory((old) => { const next = [historyItem, ...old.filter((o:any) => o.id !== order.id)].slice(0, 50); localStorage.setItem('goc-qua-order-history:v1', JSON.stringify(next)); return next; });
+      setProfile(nextProfile);
+      setSuccess({ id: order.id, total: order.total, items, shippingFee: order.shippingFee });
+      setCart({}); setCheckoutOpen(false); setCartOpen(false);
+    } catch (err) { setError((err as Error).message || t.orderFailed); }
+    finally { setSubmitting(false); }
   }
   const today = new Date().toISOString().slice(0, 10);
   const detailMaxQty = detail ? (detailUnit === 'quả' ? 99 : Math.max(minQty(detailUnit), detail.stock)) : 1;
@@ -899,13 +862,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
               <div className="field"><label>{t.noteOptional}</label><textarea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={t.notePlaceholder} /></div>
               <p className="meta">{t.items(cartCount)} · {t.ship} {ship === null ? t.calculatedByAddress : ship === 0 ? t.free.toLowerCase() : formatVND(ship)}</p>
               <p className="meta">{t.returnsLabel} {t.returnPolicy}<br />{t.paymentSupport}</p>
-              <div className="zalo-message-box" style={{ marginTop: 14 }}>
-                <h3 className="serif" style={{ margin: '0 0 8px' }}>{t.zaloTitle}</h3>
-                <p className="meta">{t.zaloNote}</p>
-                <textarea readOnly rows={10} value={buildZaloMessage()} aria-label={t.zaloAria} />
-                <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => copyZaloMessage(false)}>{t.copyOnly}</button>
-                {zaloMsg ? <p className="meta" role="status" aria-live="polite" style={{ marginTop: 8, color: '#2e7d32', fontWeight: 700 }}>{zaloMsg}</p> : null}
-              </div>
               <label className="consent"><input type="checkbox" checked={policyAccepted} onChange={(e) => setPolicyAccepted(e.target.checked)} required /><span>{t.consent1}<a href="/chinh-sach" target="_blank" rel="noreferrer">{t.consentLink}</a>{t.consent2}</span></label>
               <button className="btn" style={{ width: '100%' }} disabled={submitting || shippingLoading || !quoteForAddress || !policyAccepted}>{submitting ? t.sendingOrder : shippingLoading ? t.calculatingShip : !quoteForAddress ? t.enterAddressShip : `${t.confirmOrder} — ${hasFruitItems ? t.fixedPlusShipPrefix : ''}${formatVND(subtotal + (ship || 0))}`}</button>
               <button type="button" className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setCheckoutOpen(false)}>{t.backToCart}</button>
@@ -923,17 +879,6 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
             <div className="order-summary" style={{ textAlign: 'left' }}>
               {success.items.map((i, idx) => <div className="total-row" key={`s-${idx}`}><span>{productName(i.name)} × {formatQty(i.qty)} {unitLabel(i.unit)}{i.weigh ? ` · ${t.noFixedPrice}` : ''}</span><b>{i.weigh ? t.waitingWeigh : formatVND(i.total)}</b></div>)}
               {typeof success.shippingFee === 'number' ? <div className="total-row"><span>{t.shippingFee}</span><b>{success.shippingFee === 0 ? t.free : formatVND(success.shippingFee)}</b></div> : null}
-            </div>
-            <div className="zalo-message-box">
-              <h3 className="serif" style={{ margin: '0 0 8px' }}>{t.zaloTitle}</h3>
-              <p className="meta">{success.copied ? t.copiedOpenZalo : t.copyFailed} {t.zaloNote}</p>
-              <textarea readOnly rows={10} value={success.message} aria-label={t.zaloAria} />
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                <button type="button" className="btn btn-sm" onClick={() => copyZaloMessage(true)}>{t.copyOpenZalo}</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyZaloMessage(false)}>{t.copyOnly}</button>
-                <a className="btn btn-ghost btn-sm" href={SHOP_INFO.phoneHref}>{t.call(SHOP_INFO.phoneDisplay)}</a>
-              </div>
-              {zaloMsg ? <p className="meta" role="status" aria-live="polite" style={{ marginTop: 8, color: '#2e7d32', fontWeight: 700 }}>{zaloMsg}</p> : null}
             </div>
             <p className="meta">{t.paymentSupport}<br />{t.returnsLabel} {t.returnPolicy}</p>
             <button className="btn" onClick={() => setSuccess(null)}>{t.continueShoppingFull}</button>
