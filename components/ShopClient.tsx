@@ -731,7 +731,7 @@ export default function Shop({ initialProducts }: { initialProducts: Product[] }
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchFruit} />
         </div>
-        <aside className="note" aria-label={t.thanksLabel}><p>{t.thanks1(lastCustomerName)}<br />{t.thanks2}</p></aside>
+        <aside className="note" aria-label={t.thanksLabel}><p>{t.thanks1(lastCustomerName || (authUser ? profile.customerName.trim() : ''))}<br />{t.thanks2}</p></aside>
         <p className="tagline">{t.tagline}</p>
         {loading ? <p>{t.loading}</p> : filtered.length === 0 ? <p>{t.noResults}</p> : (
           <div className="grid" id="san-pham">{filtered.map((p) => {
