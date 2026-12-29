@@ -1,0 +1,1 @@
+{"id":"/admin","name":"Góc Quả Admin","short_name":"GQ Admin","description":"Trang quản lý Góc Quả.","start_url":"/admin","scope":"/admin","display":"standalone","background_color":"#fff8ec","theme_color":"#c9a24a","icons":[{"src":"/logo.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"/og.png","sizes":"1200x630","type":"image/png","purpose":"any"}]}
